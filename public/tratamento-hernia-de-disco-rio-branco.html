@@ -485,38 +485,106 @@
         max-width: 52ch;
       }
 
-      .footer {
-        border-top: 1px solid var(--border);
-        padding: 2.25rem 1.5rem;
-        background: var(--surface);
-        color: var(--muted);
-        font-size: 0.88rem;
+      /* Rodapé padrão CSD */
+      .csd-footer {
+        background: #0F172A;
+        color: #CBD5E1;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 3rem 1.5rem 2rem;
+        font-size: 0.9rem;
       }
 
-      .footer-inner {
-        max-width: 1120px;
+      .csd-footer-inner {
+        max-width: 1280px;
         margin: 0 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        align-items: center;
-        text-align: center;
+        display: grid;
+        grid-template-columns: 1.2fr 1fr 1fr auto;
+        gap: 2rem;
+        align-items: start;
       }
 
-      .footer-links {
+      @media (max-width: 960px) {
+        .csd-footer-inner { grid-template-columns: 1fr 1fr; }
+      }
+
+      @media (max-width: 600px) {
+        .csd-footer-inner { grid-template-columns: 1fr; }
+      }
+
+      .csd-footer-brand img {
+        height: 44px;
+        width: auto;
+        object-fit: contain;
+        background: #FFFFFF;
+        padding: 0.35rem 0.65rem;
+        border-radius: 12px;
+        margin-bottom: 0.85rem;
+        display: block;
+      }
+
+      .csd-footer-brand p {
+        margin: 0;
+        color: #94A3B8;
+        font-size: 0.84rem;
+        max-width: 32ch;
+        line-height: 1.55;
+      }
+
+      .csd-footer-title {
+        margin: 0 0 0.75rem;
+        color: #FFFFFF;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .csd-footer-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0.45rem;
+      }
+
+      .csd-footer-list a {
+        color: #CBD5E1;
+        text-decoration: none;
+        font-size: 0.86rem;
+      }
+
+      .csd-footer-list a:hover { color: #FB7185; }
+
+      .csd-footer-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #059669;
+        color: #FFFFFF;
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 0.76rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding: 0.85rem 1.25rem;
+        border-radius: 14px;
+        white-space: nowrap;
+      }
+
+      .csd-footer-cta:hover { background: #047857; }
+
+      .csd-footer-bottom {
+        max-width: 1280px;
+        margin: 2.25rem auto 0;
+        padding-top: 1.25rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.75rem 1.25rem;
+        justify-content: space-between;
+        gap: 0.75rem;
+        font-size: 0.8rem;
+        color: #64748B;
       }
-
-      .footer-links a {
-        color: var(--csd-dark);
-        text-decoration: none;
-        font-weight: 600;
-      }
-
-      .footer-links a:hover { color: var(--csd-red); }
     </style>
   </head>
   <body>
@@ -700,18 +768,56 @@
       </section>
     </main>
 
-    <footer class="footer">
-      <div class="footer-inner">
-        <div class="footer-links">
-          <a href="/">Início</a>
-          <a href="/#especialidades-seo-heading">Todas as especialidades na Home</a>
-          <a href="/quiropraxia-osteopatia-bosque-rio-branco.html">Quiropraxia e Osteopatia</a>
-          <a href="/pilates-clinico-rio-branco.html">Pilates Clínico</a>
-          <a href="/rpg-liberacao-miofascial-rio-branco.html">RPG e Miofascial</a>
-          <a href="/fisioterapia-traumato-ortopedica-esportiva-rio-branco.html">Traumato-Ortopédica</a>
-          <a href="/fisioterapia-neurologica-pos-avc-rio-branco.html">Neurológica (Pós-AVC)</a>
+    <footer class="csd-footer">
+      <div class="csd-footer-inner">
+        <div class="csd-footer-brand">
+          <a href="/" aria-label="Jucelino Castro Fisioterapia">
+            <img src="/JC-removebg-preview.png" alt="Jucelino Castro Fisioterapia" loading="lazy" decoding="async" />
+          </a>
+          <p>
+            Método CSD com diagnóstico mecânico de precisão e reabilitação conservadora em Rio Branco, AC.
+          </p>
         </div>
-        <p>© 2026 Jucelino Castro Fisioterapia — Rio Branco, AC</p>
+
+        <div>
+          <h2 class="csd-footer-title">Navegação Principal</h2>
+          <ul class="csd-footer-list">
+            <li><a href="/">Home</a></li>
+            <li><a href="/#especialidades-seo-heading">Todas as especialidades na Home</a></li>
+            <li><a href="/#metodo">O Método CSD</a></li>
+            <li><a href="/#depoimentos">Casos Reais</a></li>
+            <li><a href="/#validar">Validar</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="csd-footer-title">Especialidades (6)</h2>
+          <ul class="csd-footer-list">
+            <li><a href="/tratamento-hernia-de-disco-rio-branco.html">Tratamento de Hérnia de Disco</a></li>
+            <li><a href="/quiropraxia-osteopatia-bosque-rio-branco.html">Quiropraxia e Osteopatia no Bosque</a></li>
+            <li><a href="/pilates-clinico-rio-branco.html">Pilates Clínico</a></li>
+            <li><a href="/rpg-liberacao-miofascial-rio-branco.html">RPG e Liberação Miofascial</a></li>
+            <li><a href="/fisioterapia-traumato-ortopedica-esportiva-rio-branco.html">Traumato-Ortopédica e Esportiva</a></li>
+            <li><a href="/fisioterapia-neurologica-pos-avc-rio-branco.html">Neurológica (Pós-AVC / AVE)</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="csd-footer-title">Atendimento</h2>
+          <a
+            class="csd-footer-cta"
+            href="https://wa.me/5568992449425?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20avalia%C3%A7%C3%A3o%20com%20o%20Dr.%20Jucelino%20Castro."
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            WhatsApp (68) 99244-9425
+          </a>
+        </div>
+      </div>
+
+      <div class="csd-footer-bottom">
+        <span>© 2026 Jucelino Castro Fisioterapia — Rio Branco, AC</span>
+        <span><a href="/sitemap.xml" style="color:#94A3B8;text-decoration:none;">Sitemap</a></span>
       </div>
     </footer>
 
