@@ -8,6 +8,7 @@ const SPECIALTY_PAGE_MATCHERS: Array<{ test: RegExp; href: string }> = [
   { test: /h[eé]rnia|ci[aá]tico|lombar|cervical/i, href: '/tratamento-hernia-de-disco-rio-branco.html' },
   { test: /quiropraxia|osteopatia|bosque/i, href: '/quiropraxia-osteopatia-bosque-rio-branco.html' },
   { test: /pilates/i, href: '/pilates-clinico-rio-branco.html' },
+  { test: /tecarterapia|radiofrequ[eê]ncia|tecar/i, href: '/tecarterapia-rio-branco.html' },
 ];
 
 const getSpecialtyPageHref = (service: any): string | null => {
