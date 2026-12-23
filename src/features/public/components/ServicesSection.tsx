@@ -8,9 +8,10 @@ const SPECIALTY_PAGE_MATCHERS: Array<{ test: RegExp; href: string }> = [
   { test: /h[eé]rnia|ci[aá]tico|lombar|cervical/i, href: '/tratamento-hernia-de-disco-rio-branco.html' },
   { test: /quiropraxia|osteopatia|bosque/i, href: '/quiropraxia-osteopatia-bosque-rio-branco.html' },
   { test: /pilates/i, href: '/pilates-clinico-rio-branco.html' },
-  { test: /tecarterapia|radiofrequ[eê]ncia|tecar/i, href: '/tecarterapia-rio-branco.html' },
+  { test: /rpg|miofascial|postura/i, href: '/rpg-liberacao-miofascial-rio-branco.html' },
+  { test: /traumato|ortop[eé]dica|esportiva|fratura|entorse/i, href: '/fisioterapia-traumato-ortopedica-esportiva-rio-branco.html' },
+  { test: /neurol[oó]gica|avc|ave|neuro/i, href: '/fisioterapia-neurologica-pos-avc-rio-branco.html' },
 ];
-
 const getSpecialtyPageHref = (service: any): string | null => {
   const haystack = `${service?.slug ?? ''} ${service?.name ?? ''} ${service?.categoryLabel ?? ''}`;
   const match = SPECIALTY_PAGE_MATCHERS.find((entry) => entry.test.test(haystack));
