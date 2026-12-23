@@ -20,4 +20,19 @@
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
+  <url>
+    <loc>https://jucelinocastro.vercel.app/rpg-liberacao-miofascial-rio-branco.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://jucelinocastro.vercel.app/fisioterapia-traumato-ortopedica-esportiva-rio-branco.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://jucelinocastro.vercel.app/fisioterapia-neurologica-pos-avc-rio-branco.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
 </urlset>
