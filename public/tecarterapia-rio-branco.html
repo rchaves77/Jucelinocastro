@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tecarterapia em Rio Branco | Método CSD — Alta Tecnologia</title>
+    <meta
+      name="description"
+      content="Tecarterapia em Rio Branco (AC) para alívio de dor, inflamação e recuperação muscular e articular acelerada com o Método CSD do Dr. Jucelino Castro."
+    />
+    <link rel="canonical" href="https://jucelinocastro.vercel.app/tecarterapia-rio-branco.html" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,400;1,700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "MedicalWebPage",
+        "name": "Tecarterapia em Rio Branco",
+        "description": "Tratamento com tecarterapia (radiofrequência capacitiva e resistiva) em Rio Branco, Acre, para controle da dor e aceleração da recuperação tecidual.",
+        "provider": {
+          "@type": "PhysicalTherapy",
+          "name": "Jucelino Castro Fisioterapia",
+          "url": "https://jucelinocastro.vercel.app/",
+          "areaServed": {
+            "@type": "City",
+            "name": "Rio Branco, Acre, Brasil"
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0B1120;
+        --surface: #0F172A;
+        --card: #111827;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #F8FAFC;
+        --muted: #CBD5E1;
+        --accent: #FB7185;
+        --accent-strong: #E11D48;
+        --whatsapp: #059669;
+        --whatsapp-hover: #047857;
+        --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+        --font-playfair: "Playfair Display", ui-serif, Georgia, serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 5.5rem;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-jakarta);
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.65;
+        overflow-x: hidden;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      .progress-wrap {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        z-index: 70;
+        pointer-events: none;
+      }
+
+      .progress-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+        transition: width 120ms ease-out;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        backdrop-filter: blur(12px);
+        background: rgba(11, 17, 32, 0.88);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .topbar-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0.95rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        text-decoration: none;
+        color: var(--text);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        font-size: 1rem;
+      }
+
+      .brand span { color: var(--accent); }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+        flex-wrap: wrap;
+      }
+
+      .nav a {
+        text-decoration: none;
+        color: var(--muted);
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      .nav a:hover { color: var(--text); }
+
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+      }
+
+      .hero {
+        padding: 4.5rem 0 3.5rem;
+        border-bottom: 1px solid var(--border);
+        background:
+          radial-gradient(circle at 85% 20%, rgba(225, 29, 72, 0.16), transparent 40%),
+          radial-gradient(circle at 15% 85%, rgba(251, 113, 133, 0.08), transparent 36%);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 1.1rem;
+      }
+
+      .eyebrow::before {
+        content: "";
+        width: 2.2rem;
+        height: 2px;
+        background: var(--accent-strong);
+      }
+
+      h1 {
+        margin: 0 0 1.15rem;
+        font-size: clamp(2.2rem, 5.4vw, 4.35rem);
+        line-height: 0.98;
+        letter-spacing: -0.04em;
+        font-weight: 800;
+        max-width: 18ch;
+      }
+
+      h1 em {
+        font-family: var(--font-playfair);
+        font-style: italic;
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      .lead {
+        max-width: 62ch;
+        color: var(--muted);
+        font-size: 1.08rem;
+        margin: 0 0 1.75rem;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        align-items: center;
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: var(--whatsapp);
+        color: #FFFFFF;
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.95rem 1.5rem;
+        border-radius: 14px;
+      }
+
+      .btn-primary:hover { background: var(--whatsapp-hover); }
+
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 0.92rem 1.35rem;
+        border-radius: 14px;
+      }
+
+      .section { padding: 3.5rem 0; }
+
+      .section-title {
+        font-size: clamp(1.65rem, 3vw, 2.35rem);
+        letter-spacing: -0.03em;
+        margin: 0 0 0.75rem;
+      }
+
+      .section-sub {
+        color: var(--muted);
+        max-width: 62ch;
+        margin: 0 0 2rem;
+      }
+
+      /* Slider / seletor de ciclo */
+      .cycle-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 32px;
+        padding: 2rem;
+      }
+
+      .cycle-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .cycle-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.75rem 1.25rem;
+        border-radius: 14px;
+        cursor: pointer;
+        transition: all 150ms ease;
+      }
+
+      .cycle-btn[aria-selected="true"] {
+        background: var(--accent-strong);
+        border-color: var(--accent-strong);
+        color: #FFFFFF;
+        box-shadow: 0 10px 26px -10px rgba(225, 29, 72, 0.65);
+      }
+
+      .cycle-panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 1.75rem;
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 1.5rem;
+        align-items: center;
+      }
+
+      @media (max-width: 768px) {
+        .cycle-panel { grid-template-columns: 1fr; }
+      }
+
+      .cycle-tag {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+        margin-bottom: 0.45rem;
+      }
+
+      .cycle-panel h3 {
+        margin: 0 0 0.5rem;
+        font-size: 1.45rem;
+        letter-spacing: -0.02em;
+      }
+
+      .cycle-panel p {
+        margin: 0 0 0.9rem;
+        color: var(--muted);
+      }
+
+      .cycle-panel ul {
+        margin: 0;
+        padding-left: 1.2rem;
+        color: var(--text);
+        font-size: 0.94rem;
+      }
+
+      .cycle-cta {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 1.35rem;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1.25rem;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        padding: 1.65rem;
+      }
+
+      .tag {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+        margin-bottom: 0.6rem;
+      }
+
+      .card h3 {
+        margin: 0 0 0.5rem;
+        font-size: 1.2rem;
+        letter-spacing: -0.02em;
+      }
+
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .faq details {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .faq summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .faq p {
+        margin: 0.65rem 0 0;
+        color: var(--muted);
+      }
+
+      .cta-box {
+        background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+        border: 1px solid var(--border);
+        border-radius: 32px;
+        padding: 2.25rem 1.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+      }
+
+      .cta-box p {
+        margin: 0.35rem 0 0;
+        color: var(--muted);
+        max-width: 52ch;
+      }
+
+      .footer {
+        border-top: 1px solid var(--border);
+        padding: 1.75rem 1.5rem;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress-wrap" aria-hidden="true">
+      <div class="progress-bar" id="scrollBar"></div>
+    </div>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/">Jucelino Castro <span>CSD</span></a>
+        <nav class="nav" aria-label="Navegação principal">
+          <a href="/">Início</a>
+          <a href="#ciclo">Fases</a>
+          <a href="#indicacoes">Indicações</a>
+          <a href="#faq">Dúvidas</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <div class="eyebrow">Obsidian Mode • Alta Tecnologia Clínica</div>
+          <h1>Tecarterapia <em>em Rio Branco</em></h1>
+          <p class="lead">
+            Energia térmica controlada de alta frequência associada à terapia manual para acelerar a
+            recuperação de músculos, tendões e articulações — com conforto desde a primeira sessão.
+          </p>
+          <div class="actions">
+            <a
+              class="btn-primary"
+              href="https://wa.me/5568992449425?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20avalia%C3%A7%C3%A3o%20de%20Tecarterapia%20em%20Rio%20Branco."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Agendar no WhatsApp
+            </a>
+            <a class="btn-secondary" href="#ciclo">Ver fases do protocolo</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="ciclo" class="section">
+        <div class="container">
+          <h2 class="section-title">Como o protocolo acompanha sua fase clínica</h2>
+          <p class="section-sub">
+            Selecione o momento da lesão para entender como a intensidade térmica é ajustada.
+          </p>
+
+          <div class="cycle-box">
+            <div class="cycle-tabs" role="tablist" aria-label="Fase de recuperação">
+              <button class="cycle-btn" role="tab" aria-selected="true" data-phase="aguda">
+                Fase aguda
+              </button>
+              <button class="cycle-btn" role="tab" aria-selected="false" data-phase="subaguda">
+                Fase subaguda
+              </button>
+              <button class="cycle-btn" role="tab" aria-selected="false" data-phase="retorno">
+                Retorno funcional
+              </button>
+            </div>
+
+            <div class="cycle-panel">
+              <div>
+                <span class="cycle-tag" id="phaseTag">Modo: Atérmico / Bioestimulação</span>
+                <h3 id="phaseTitle">Controle da dor e inflamação</h3>
+                <p id="phaseDesc">
+                  Em quadros recentes, a aplicação atua sem calor excessivo para modular a dor e
+                  estimular a drenagem local com segurança.
+                </p>
+                <ul id="phaseList">
+                  <li>Redução de edema e desconforto ao toque</li>
+                  <li>Sensação leve e confortável durante a sessão</li>
+                  <li>Associação com mobilização suave</li>
+                </ul>
+              </div>
+              <div class="cycle-cta">
+                <p id="phaseCta">
+                  Envie sua queixa principal no WhatsApp para verificarmos o horário ideal para
+                  iniciar a tecarterapia.
+                </p>
+                <a
+                  id="phaseWhatsapp"
+                  class="btn-primary"
+                  style="width:100%;justify-content:center;"
+                  href="https://wa.me/5568992449425?text=Ol%C3%A1!%20Estou%20em%20fase%20aguda%20de%20dor%20e%20quero%20saber%20sobre%20Tecarterapia."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Consultar esta fase
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="indicacoes" class="section">
+        <div class="container">
+          <h2 class="section-title">Principais indicações</h2>
+          <p class="section-sub">
+            Recurso integrado ao raciocínio clínico do Método CSD, nunca aplicado de forma isolada.
+          </p>
+          <div class="grid-3">
+            <article class="card">
+              <span class="tag">Coluna</span>
+              <h3>Lombalgia e cervicalgia</h3>
+              <p>Relaxamento profundo da musculatura paravertebral e melhora da mobilidade antes do ajuste manual.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Tendões e articulações</span>
+              <h3>Tendinites e bursites</h3>
+              <p>Apoio na regeneração tecidual de ombro, joelho, quadril e tornozelo em quadros agudos ou crônicos.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Esporte</span>
+              <h3>Recuperação muscular</h3>
+              <p>Acelera a drenagem metabólica e o alívio de contraturas após treinos intensos ou lesões.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="section">
+        <div class="container faq">
+          <h2 class="section-title">Perguntas frequentes</h2>
+          <details>
+            <summary>A tecarterapia dói ou queima a pele?</summary>
+            <p>Não. A energia é regulada continuamente pelo fisioterapeuta para manter conforto térmico agradável e seguro durante toda a aplicação.</p>
+          </details>
+          <details>
+            <summary>Quantas sessões costumam ser necessárias?</summary>
+            <p>Varia conforme o tempo de dor e a resposta do tecido, sendo definido após a avaliação inicial individualizada.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="cta-box">
+            <div>
+              <h2 class="section-title" style="color:#fff;margin:0;">Agende sua sessão de Tecarterapia</h2>
+              <p>Atendimento direto pelo WhatsApp oficial da clínica: (68) 99244-9425.</p>
+            </div>
+            <a
+              class="btn-primary"
+              href="https://wa.me/5568992449425?text=Ol%C3%A1!%20Quero%20agendar%20uma%20sess%C3%A3o%20de%20Tecarterapia%20em%20Rio%20Branco."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Falar no WhatsApp
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>© 2026 Jucelino Castro Fisioterapia — Rio Branco, AC</p>
+    </footer>
+
+    <script>
+      const bar = document.getElementById("scrollBar");
+      const updateBar = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = max > 0 ? `${(window.scrollY / max) * 100}%` : "0%";
+      };
+      window.addEventListener("scroll", updateBar, { passive: true });
+      updateBar();
+
+      const PHASES = {
+        aguda: {
+          tag: "Modo: Atérmico / Bioestimulação",
+          title: "Controle da dor e inflamação",
+          desc: "Em quadros recentes, a aplicação atua sem calor excessivo para modular a dor e estimular a drenagem local com segurança.",
+          list: [
+            "Redução de edema e desconforto ao toque",
+            "Sensação leve e confortável durante a sessão",
+            "Associação com mobilização suave"
+          ],
+          cta: "Envie sua queixa principal no WhatsApp para verificarmos o horário ideal para iniciar a tecarterapia.",
+          msg: "Olá! Estou em fase aguda de dor e quero saber sobre Tecarterapia."
+        },
+        subaguda: {
+          tag: "Modo: Térmico Controlado",
+          title: "Oxigenação e reparo tecidual",
+          desc: "Com a inflamação sob controle, o aquecimento profundo melhora a vascularização e facilita o ganho de mobilidade.",
+          list: [
+            "Aumento da circulação local profunda",
+            "Liberação de fáscia e contraturas persistentes",
+            "Preparo ideal para terapia manual"
+          ],
+          cta: "Conte há quanto tempo sente a dor no WhatsApp para direcionarmos a avaliação.",
+          msg: "Olá! Tenho uma dor persistente e gostaria de agendar avaliação de Tecarterapia."
+        },
+        retorno: {
+          tag: "Modo: Resistivo / Alta Performance",
+          title: "Retorno seguro ao movimento",
+          desc: "Na reta final da reabilitação, a tecarterapia auxilia na recuperação pós-esforço e na manutenção da elasticidade tecidual.",
+          list: [
+            "Recuperação acelerada após treinos ou carga",
+            "Redução de rigidez residual em tendões",
+            "Integração com exercícios de estabilização"
+          ],
+          cta: "Fale com a equipe para alinhar a tecarterapia ao seu retorno às atividades.",
+          msg: "Olá! Quero usar a Tecarterapia para apoiar minha recuperação e retorno às atividades."
+        }
+      };
+
+      const buttons = document.querySelectorAll(".cycle-btn");
+      const phaseTag = document.getElementById("phaseTag");
+      const phaseTitle = document.getElementById("phaseTitle");
+      const phaseDesc = document.getElementById("phaseDesc");
+      const phaseList = document.getElementById("phaseList");
+      const phaseCta = document.getElementById("phaseCta");
+      const phaseWhatsapp = document.getElementById("phaseWhatsapp");
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = PHASES[btn.dataset.phase];
+          if (!item) return;
+
+          buttons.forEach((b) => b.setAttribute("aria-selected", "false"));
+          btn.setAttribute("aria-selected", "true");
+
+          phaseTag.textContent = item.tag;
+          phaseTitle.textContent = item.title;
+          phaseDesc.textContent = item.desc;
+          phaseList.innerHTML = item.list.map((li) => `<li>${li}</li>`).join("");
+          phaseCta.textContent = item.cta;
+          phaseWhatsapp.href = `https://wa.me/5568992449425?text=${encodeURIComponent(item.msg)}`;
+        });
+      });
+    </script>
+  </body>
+</html>
