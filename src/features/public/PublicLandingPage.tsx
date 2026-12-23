@@ -29,6 +29,11 @@ const SPECIALTY_PAGES = [
     label: 'Quiropraxia e Osteopatia no Bosque',
     tag: 'Terapia Manual',
   },
+{
+  href: '/tecarterapia-rio-branco.html',
+  label: 'Tecarterapia em Rio Branco',
+  tag: 'Alta Tecnologia',
+},  
   {
     href: '/pilates-clinico-rio-branco.html',
     label: 'Pilates Clínico em Rio Branco',
