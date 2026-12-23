@@ -87,20 +87,20 @@
         transition: width 120ms ease-out;
       }
 
-      /* Cabeçalho padrão da clínica */
+      /* Cabeçalho padrão CSD */
       .csd-header {
         position: sticky;
         top: 0;
         z-index: 60;
-        background: rgba(255, 255, 255, 0.96);
-        backdrop-filter: blur(12px);
+        background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
         border-bottom: 1px solid var(--border);
+        box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.35);
       }
 
       .csd-header-inner {
         max-width: 1280px;
         margin: 0 auto;
-        padding: 0.85rem 1.5rem;
+        padding: 0.9rem 1.5rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -115,7 +115,7 @@
       }
 
       .csd-logo-link img {
-        height: 44px;
+        height: 46px;
         width: auto;
         object-fit: contain;
       }
@@ -123,22 +123,26 @@
       .csd-nav {
         display: flex;
         align-items: center;
-        gap: 1.75rem;
+        gap: 2rem;
         flex-wrap: wrap;
       }
 
       .csd-nav a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
         text-decoration: none;
-        color: #64748B;
+        color: #94A3B8;
         font-size: 0.72rem;
         font-weight: 800;
-        letter-spacing: 0.22em;
+        letter-spacing: 0.24em;
         text-transform: uppercase;
         white-space: nowrap;
       }
 
       .csd-nav a:hover { color: var(--csd-dark); }
-      .csd-nav a.csd-restricted { color: var(--csd-red); }
+      .csd-nav a.csd-active-brand { color: #E11D48; }
+      .csd-nav a.csd-restricted { color: #E11D48; }
 
       .csd-cta-pill {
         display: inline-flex;
@@ -149,24 +153,24 @@
         text-decoration: none;
         font-size: 0.75rem;
         font-weight: 800;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
-        padding: 0.85rem 1.6rem;
+        padding: 0.95rem 1.85rem;
         border-radius: 9999px;
         white-space: nowrap;
-        box-shadow: 0 12px 24px -10px rgba(220, 38, 38, 0.55);
+        box-shadow: 0 14px 28px -10px rgba(220, 38, 38, 0.65);
       }
 
       .csd-cta-pill:hover { background: #B91C1C; }
 
-      @media (max-width: 900px) {
+      @media (max-width: 960px) {
         .csd-nav { display: none; }
       }
 
       /* Hub de navegação entre especialidades */
       .csd-subnav {
-        background: var(--surface);
-        border-bottom: 1px solid var(--border);
+        background: #0B1120;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
 
       .csd-subnav-inner {
@@ -184,7 +188,7 @@
 
       .csd-subnav a {
         text-decoration: none;
-        color: var(--muted);
+        color: #CBD5E1;
         font-size: 0.76rem;
         font-weight: 700;
         padding: 0.35rem 0.75rem;
@@ -194,18 +198,17 @@
       }
 
       .csd-subnav a:hover {
-        color: var(--csd-dark);
-        background: #FFFFFF;
-        border-color: var(--border);
+        color: #FFFFFF;
+        background: rgba(255, 255, 255, 0.08);
       }
 
       .csd-subnav a[aria-current="page"] {
-        background: var(--csd-dark);
+        background: #DC2626;
         color: #FFFFFF;
       }
 
       .csd-subnav .csd-hub-link {
-        color: var(--csd-red);
+        color: #FB7185;
         font-weight: 800;
         margin-left: auto;
       }
@@ -319,7 +322,6 @@
         margin: 0 0 2rem;
       }
 
-      /* Seletor interativo de sintoma */
       .selector-wrap {
         background: var(--surface);
         border: 1px solid var(--border);
@@ -467,123 +469,239 @@
         color: var(--muted);
       }
 
-      .cta-box {
-        background: var(--csd-dark);
-        color: #FFFFFF;
-        border-radius: 32px;
-        padding: 2.25rem 1.75rem;
+      /* Rodapé fiel ao padrão CSD */
+      .csd-footer {
+        background: #040711;
+        color: #E2E8F0;
+        padding: 3.5rem 1.5rem 6rem;
+      }
+
+      .csd-footer-wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+
+      .csd-contact-banner {
+        background: #0F172A;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 24px;
+        padding: 1.75rem 2.25rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 1.5rem;
         flex-wrap: wrap;
+        margin-bottom: 3rem;
       }
 
-      .cta-box p {
-        margin: 0.35rem 0 0;
-        color: #CBD5E1;
-        max-width: 52ch;
+      .csd-contact-banner h2 {
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        letter-spacing: -0.02em;
       }
 
-      /* Rodapé padrão CSD */
-      .csd-footer {
-        background: #0F172A;
-        color: #CBD5E1;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 3rem 1.5rem 2rem;
+      .csd-contact-banner p {
+        margin: 0.25rem 0 0;
+        color: #94A3B8;
         font-size: 0.9rem;
       }
 
-      .csd-footer-inner {
-        max-width: 1280px;
-        margin: 0 auto;
+      .csd-banner-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+      }
+
+      .csd-wa-glow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        background: #10B981;
+        color: #052E16;
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 0.92rem;
+        padding: 0.85rem 1.4rem;
+        border-radius: 12px;
+        box-shadow: 0 0 28px rgba(16, 185, 129, 0.45);
+      }
+
+      .csd-phone-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #E2E8F0;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 0.85rem 1.3rem;
+        border-radius: 12px;
+      }
+
+      .csd-footer-grid {
         display: grid;
-        grid-template-columns: 1.2fr 1fr 1fr auto;
-        gap: 2rem;
+        grid-template-columns: 1.25fr 1.15fr 1fr;
+        gap: 2.5rem;
         align-items: start;
       }
 
-      @media (max-width: 960px) {
-        .csd-footer-inner { grid-template-columns: 1fr 1fr; }
-      }
-
-      @media (max-width: 600px) {
-        .csd-footer-inner { grid-template-columns: 1fr; }
+      @media (max-width: 900px) {
+        .csd-footer-grid { grid-template-columns: 1fr; }
       }
 
       .csd-footer-brand img {
-        height: 44px;
+        height: 54px;
         width: auto;
         object-fit: contain;
-        background: #FFFFFF;
-        padding: 0.35rem 0.65rem;
-        border-radius: 12px;
-        margin-bottom: 0.85rem;
+        margin-bottom: 1.1rem;
         display: block;
       }
 
       .csd-footer-brand p {
-        margin: 0;
+        margin: 0 0 1.25rem;
         color: #94A3B8;
-        font-size: 0.84rem;
-        max-width: 32ch;
-        line-height: 1.55;
+        font-size: 0.92rem;
+        max-width: 34ch;
+        line-height: 1.65;
       }
 
-      .csd-footer-title {
-        margin: 0 0 0.75rem;
-        color: #FFFFFF;
+      .csd-social-row {
+        display: flex;
+        gap: 0.65rem;
+      }
+
+      .csd-social-btn {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: #0F172A;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #CBD5E1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+      }
+
+      .csd-footer-col-title {
+        margin: 0 0 1.25rem;
+        color: #EF4444;
         font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+      }
+
+      .csd-unit-row {
+        display: flex;
+        gap: 0.9rem;
+        margin-bottom: 1.15rem;
+        align-items: flex-start;
+      }
+
+      .csd-unit-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.28);
+        color: #F87171;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+      }
+
+      .csd-unit-row strong {
+        display: block;
+        color: #FFFFFF;
+        font-size: 0.92rem;
+      }
+
+      .csd-unit-row span {
+        display: block;
+        color: #94A3B8;
+        font-size: 0.84rem;
+        line-height: 1.5;
+      }
+
+      .csd-cert-card {
+        background: #0F172A;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 22px;
+        padding: 1.65rem;
+      }
+
+      .csd-cert-kicker {
+        color: #94A3B8;
+        font-size: 0.7rem;
         font-weight: 800;
         letter-spacing: 0.2em;
         text-transform: uppercase;
       }
 
-      .csd-footer-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 0.45rem;
-      }
-
-      .csd-footer-list a {
-        color: #CBD5E1;
-        text-decoration: none;
-        font-size: 0.86rem;
-      }
-
-      .csd-footer-list a:hover { color: #FB7185; }
-
-      .csd-footer-cta {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: #059669;
+      .csd-cert-brand {
+        font-family: var(--font-playfair);
+        font-style: italic;
+        font-weight: 700;
+        font-size: 2rem;
         color: #FFFFFF;
-        text-decoration: none;
-        font-weight: 800;
-        font-size: 0.76rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        padding: 0.85rem 1.25rem;
-        border-radius: 14px;
-        white-space: nowrap;
+        margin: 0.35rem 0 0.85rem;
       }
 
-      .csd-footer-cta:hover { background: #047857; }
+      .csd-cert-link {
+        color: #EF4444;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        text-decoration: none;
+        border-bottom: 1px solid rgba(239, 68, 68, 0.5);
+        padding-bottom: 0.2rem;
+      }
 
-      .csd-footer-bottom {
-        max-width: 1280px;
-        margin: 2.25rem auto 0;
+      .csd-footer-seo-links {
+        margin-top: 2.25rem;
         padding-top: 1.25rem;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 0.75rem;
+        gap: 0.5rem 1.15rem;
+        align-items: center;
         font-size: 0.8rem;
-        color: #64748B;
+      }
+
+      .csd-footer-seo-links a {
+        color: #94A3B8;
+        text-decoration: none;
+      }
+
+      .csd-footer-seo-links a:hover { color: #FFFFFF; }
+
+      .csd-float-wa {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        z-index: 65;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        background: #10B981;
+        color: #FFFFFF;
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 0.78rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.9rem 1.3rem;
+        border-radius: 9999px;
+        box-shadow: 0 14px 30px rgba(16, 185, 129, 0.45);
       }
     </style>
   </head>
@@ -599,11 +717,23 @@
         </a>
 
         <nav class="csd-nav" aria-label="Navegação principal">
-          <a href="/#metodo">O Método CSD</a>
+          <a href="/#metodo" class="csd-active-brand">O Método CSD</a>
           <a href="/#depoimentos">Casos Reais</a>
           <a href="/#servicos">Tratamentos</a>
-          <a href="/#validar">Validar</a>
-          <a href="/#login" class="csd-restricted">Acesso Restrito</a>
+          <a href="/#validar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            Validar
+          </a>
+          <a href="/#login" class="csd-restricted">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            Acesso Restrito
+          </a>
         </nav>
 
         <a
@@ -747,79 +877,100 @@
           </details>
         </div>
       </section>
-
-      <section class="section">
-        <div class="container">
-          <div class="cta-box">
-            <div>
-              <h2 class="section-title" style="color:#fff;margin:0;">Agende sua avaliação em Rio Branco</h2>
-              <p>Atendimento direto pelo WhatsApp oficial da clínica: (68) 99244-9425.</p>
-            </div>
-            <a
-              class="btn-primary"
-              href="https://wa.me/5568992449425?text=Ol%C3%A1!%20Quero%20agendar%20uma%20avalia%C3%A7%C3%A3o%20para%20h%C3%A9rnia%20de%20disco."
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Falar no WhatsApp
-            </a>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer class="csd-footer">
-      <div class="csd-footer-inner">
-        <div class="csd-footer-brand">
-          <a href="/" aria-label="Jucelino Castro Fisioterapia">
-            <img src="/JC-removebg-preview.png" alt="Jucelino Castro Fisioterapia" loading="lazy" decoding="async" />
-          </a>
-          <p>
-            Método CSD com diagnóstico mecânico de precisão e reabilitação conservadora em Rio Branco, AC.
-          </p>
+      <div class="csd-footer-wrap">
+        <div class="csd-contact-banner">
+          <div>
+            <h2>Fale com a nossa equipe</h2>
+            <p>Agende sua avaliação pelo WhatsApp ou ligue para a clínica.</p>
+          </div>
+          <div class="csd-banner-actions">
+            <a
+              class="csd-wa-glow"
+              href="https://wa.me/5568992449425?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20avalia%C3%A7%C3%A3o%20com%20o%20Dr.%20Jucelino%20Castro."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              (68) 99244-9425
+            </a>
+            <a class="csd-phone-pill" href="tel:+556832236165">(68) 3223-6165</a>
+          </div>
         </div>
 
-        <div>
-          <h2 class="csd-footer-title">Navegação Principal</h2>
-          <ul class="csd-footer-list">
-            <li><a href="/">Home</a></li>
-            <li><a href="/#especialidades-seo-heading">Todas as especialidades na Home</a></li>
-            <li><a href="/#metodo">O Método CSD</a></li>
-            <li><a href="/#depoimentos">Casos Reais</a></li>
-            <li><a href="/#validar">Validar</a></li>
-          </ul>
+        <div class="csd-footer-grid">
+          <div class="csd-footer-brand">
+            <a href="/" aria-label="Jucelino Castro Fisioterapia">
+              <img src="/JC-removebg-preview.png" alt="Jucelino Castro Fisioterapia" loading="lazy" decoding="async" />
+            </a>
+            <p>
+              A maior referência em tratamento de coluna e reabilitação conservadora em Rio Branco. Onde a ciência encontra o alívio.
+            </p>
+            <div class="csd-social-row">
+              <a class="csd-social-btn" href="https://wa.me/5568992449425" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">WA</a>
+              <a class="csd-social-btn" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">IG</a>
+              <a class="csd-social-btn" href="/#especialidades-seo-heading" aria-label="Especialidades">CSD</a>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="csd-footer-col-title">Unidade Rio Branco</h2>
+            <div class="csd-unit-row">
+              <span class="csd-unit-icon" aria-hidden="true">📍</span>
+              <div>
+                <strong>Bosque</strong>
+                <span>Rua Quintino Bocaiuva, 1848<br />Rio Branco - AC, 69900-670</span>
+              </div>
+            </div>
+            <div class="csd-unit-row">
+              <span class="csd-unit-icon" aria-hidden="true">🕒</span>
+              <div>
+                <strong>Atendimento</strong>
+                <span>Seg a Sex: 07:30 às 18:00<br /><em>Almoço: 11:30 às 13:30</em><br />Sábado: 07:30 às 11:00</span>
+              </div>
+            </div>
+            <div class="csd-unit-row">
+              <span class="csd-unit-icon" aria-hidden="true">📞</span>
+              <div>
+                <strong>Telefone Fixo</strong>
+                <span>(68) 3223-6165</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="csd-footer-col-title">Certificação</h2>
+            <div class="csd-cert-card">
+              <div class="csd-cert-kicker">Metodologia Registrada</div>
+              <div class="csd-cert-brand">CSD</div>
+              <a class="csd-cert-link" href="/#login">Acesso Restrito à Equipe</a>
+            </div>
+          </div>
         </div>
 
-        <div>
-          <h2 class="csd-footer-title">Especialidades (6)</h2>
-          <ul class="csd-footer-list">
-            <li><a href="/tratamento-hernia-de-disco-rio-branco.html">Tratamento de Hérnia de Disco</a></li>
-            <li><a href="/quiropraxia-osteopatia-bosque-rio-branco.html">Quiropraxia e Osteopatia no Bosque</a></li>
-            <li><a href="/pilates-clinico-rio-branco.html">Pilates Clínico</a></li>
-            <li><a href="/rpg-liberacao-miofascial-rio-branco.html">RPG e Liberação Miofascial</a></li>
-            <li><a href="/fisioterapia-traumato-ortopedica-esportiva-rio-branco.html">Traumato-Ortopédica e Esportiva</a></li>
-            <li><a href="/fisioterapia-neurologica-pos-avc-rio-branco.html">Neurológica (Pós-AVC / AVE)</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h2 class="csd-footer-title">Atendimento</h2>
-          <a
-            class="csd-footer-cta"
-            href="https://wa.me/5568992449425?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20avalia%C3%A7%C3%A3o%20com%20o%20Dr.%20Jucelino%20Castro."
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            WhatsApp (68) 99244-9425
-          </a>
-        </div>
-      </div>
-
-      <div class="csd-footer-bottom">
-        <span>© 2026 Jucelino Castro Fisioterapia — Rio Branco, AC</span>
-        <span><a href="/sitemap.xml" style="color:#94A3B8;text-decoration:none;">Sitemap</a></span>
+        <nav class="csd-footer-seo-links" aria-label="Navegação e especialidades">
+          <a href="/">Home</a>
+          <a href="/#especialidades-seo-heading">Especialidades na Home</a>
+          <a href="/tratamento-hernia-de-disco-rio-branco.html">Hérnia de Disco</a>
+          <a href="/quiropraxia-osteopatia-bosque-rio-branco.html">Quiropraxia e Osteopatia</a>
+          <a href="/pilates-clinico-rio-branco.html">Pilates Clínico</a>
+          <a href="/rpg-liberacao-miofascial-rio-branco.html">RPG e Miofascial</a>
+          <a href="/fisioterapia-traumato-ortopedica-esportiva-rio-branco.html">Traumato-Ortopédica</a>
+          <a href="/fisioterapia-neurologica-pos-avc-rio-branco.html">Neurológica (Pós-AVC)</a>
+          <a href="/sitemap.xml">Sitemap</a>
+        </nav>
       </div>
     </footer>
+
+    <a
+      class="csd-float-wa"
+      href="https://wa.me/5568992449425?text=Ol%C3%A1!%20Gostaria%20de%20falar%20com%20a%20cl%C3%ADnica."
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Falar no WhatsApp
+    </a>
 
     <script>
       const bar = document.getElementById("scrollBar");
