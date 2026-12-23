@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiropraxia e Osteopatia no Bosque, Rio Branco | Método CSD</title>
+    <meta
+      name="description"
+      content="Quiropraxia e osteopatia no bairro Bosque em Rio Branco (AC). Ajuste articular, alívio de dor na coluna e mobilidade com o Método CSD do Dr. Jucelino Castro."
+    />
+    <link rel="canonical" href="https://jucelinocastro.vercel.app/quiropraxia-osteopatia-bosque-rio-branco.html" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,400;1,700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "MedicalWebPage",
+        "name": "Quiropraxia e Osteopatia no Bosque em Rio Branco",
+        "description": "Atendimento de quiropraxia e osteopatia no bairro Bosque, Rio Branco (AC), com foco em mobilidade articular e reabilitação conservadora.",
+        "provider": {
+          "@type": "PhysicalTherapy",
+          "name": "Jucelino Castro Fisioterapia",
+          "url": "https://jucelinocastro.vercel.app/",
+          "areaServed": {
+            "@type": "Place",
+            "name": "Bosque, Rio Branco, Acre, Brasil"
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --csd-red: #E11D48;
+        --csd-crimson: #BE123C;
+        --csd-dark: #0F172A;
+        --stone-bg: #FAF8F5;
+        --stone-card: #FFFFFF;
+        --stone-border: #E7E2DA;
+        --stone-muted: #475569;
+        --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+        --font-playfair: "Playfair Display", ui-serif, Georgia, serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 5.5rem;
+      }
+
+      body {
+        margin: 0;
+        background: var(--stone-bg);
+        color: var(--csd-dark);
+        font-family: var(--font-jakarta);
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.65;
+        overflow-x: hidden;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      .progress-wrap {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        z-index: 70;
+        pointer-events: none;
+      }
+
+      .progress-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--csd-crimson), #FB7185);
+        transition: width 120ms ease-out;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        backdrop-filter: blur(12px);
+        background: rgba(250, 248, 245, 0.9);
+        border-bottom: 1px solid var(--stone-border);
+      }
+
+      .topbar-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0.95rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        text-decoration: none;
+        color: var(--csd-dark);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        font-size: 1rem;
+      }
+
+      .brand span { color: var(--csd-red); }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+        flex-wrap: wrap;
+      }
+
+      .nav a {
+        text-decoration: none;
+        color: var(--stone-muted);
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      .nav a:hover { color: var(--csd-dark); }
+
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+      }
+
+      .hero {
+        padding: 4.25rem 0 3.25rem;
+        border-bottom: 1px solid var(--stone-border);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--csd-crimson);
+        margin-bottom: 1.1rem;
+      }
+
+      .eyebrow::before {
+        content: "";
+        width: 2.2rem;
+        height: 2px;
+        background: var(--csd-red);
+      }
+
+      h1 {
+        margin: 0 0 1.15rem;
+        font-size: clamp(2.2rem, 5.4vw, 4.35rem);
+        line-height: 0.98;
+        letter-spacing: -0.04em;
+        font-weight: 800;
+        max-width: 18ch;
+      }
+
+      h1 em {
+        font-family: var(--font-playfair);
+        font-style: italic;
+        font-weight: 700;
+        color: var(--csd-crimson);
+      }
+
+      .lead {
+        max-width: 62ch;
+        color: var(--stone-muted);
+        font-size: 1.08rem;
+        margin: 0 0 1.75rem;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        align-items: center;
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: #059669;
+        color: #FFFFFF;
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.95rem 1.5rem;
+        border-radius: 14px;
+      }
+
+      .btn-primary:hover { background: #047857; }
+
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+        color: var(--csd-dark);
+        background: var(--stone-card);
+        border: 1px solid var(--stone-border);
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 0.92rem 1.35rem;
+        border-radius: 14px;
+      }
+
+      .section { padding: 3.5rem 0; }
+
+      .section-title {
+        font-size: clamp(1.65rem, 3vw, 2.35rem);
+        letter-spacing: -0.03em;
+        margin: 0 0 0.75rem;
+      }
+
+      .section-sub {
+        color: var(--stone-muted);
+        max-width: 62ch;
+        margin: 0 0 2rem;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1.25rem;
+      }
+
+      .card {
+        background: var(--stone-card);
+        border: 1px solid var(--stone-border);
+        border-radius: 28px;
+        padding: 1.65rem;
+      }
+
+      .tag {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--csd-crimson);
+        margin-bottom: 0.6rem;
+      }
+
+      .card h3 {
+        margin: 0 0 0.5rem;
+        font-size: 1.2rem;
+        letter-spacing: -0.02em;
+      }
+
+      .card p {
+        margin: 0;
+        color: var(--stone-muted);
+        font-size: 0.95rem;
+      }
+
+      .timeline {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem;
+        counter-reset: step;
+      }
+
+      .step {
+        background: var(--stone-card);
+        border: 1px solid var(--stone-border);
+        border-radius: 24px;
+        padding: 1.4rem;
+        position: relative;
+      }
+
+      .step::before {
+        counter-increment: step;
+        content: "0" counter(step);
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: var(--csd-red);
+        letter-spacing: 0.15em;
+        margin-bottom: 0.45rem;
+      }
+
+      .faq details {
+        background: var(--stone-card);
+        border: 1px solid var(--stone-border);
+        border-radius: 18px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .faq summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .faq p {
+        margin: 0.65rem 0 0;
+        color: var(--stone-muted);
+      }
+
+      .cta-box {
+        background: var(--csd-dark);
+        color: #FFFFFF;
+        border-radius: 32px;
+        padding: 2.25rem 1.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+      }
+
+      .cta-box p {
+        margin: 0.35rem 0 0;
+        color: #CBD5E1;
+        max-width: 52ch;
+      }
+
+      .footer {
+        border-top: 1px solid var(--stone-border);
+        padding: 1.75rem 1.5rem;
+        text-align: center;
+        color: var(--stone-muted);
+        font-size: 0.88rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress-wrap" aria-hidden="true">
+      <div class="progress-bar" id="scrollBar"></div>
+    </div>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/">Jucelino Castro <span>CSD</span></a>
+        <nav class="nav" aria-label="Navegação principal">
+          <a href="/">Início</a>
+          <a href="#indicacoes">Indicações</a>
+          <a href="#jornada">Como funciona</a>
+          <a href="#faq">Dúvidas</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <div class="eyebrow">Estúdio Manual &amp; Tátil • Bairro Bosque</div>
+          <h1>Quiropraxia e Osteopatia <em>no Bosque</em></h1>
+          <p class="lead">
+            Ajuste articular de precisão, mobilidade e leitura biomecânica em Rio Branco. Um ambiente
+            calmo e criterioso para quem busca recuperar o movimento sem pressa e com base clínica.
+          </p>
+          <div class="actions">
+            <a
+              class="btn-primary"
+              href="https://wa.me/5568000000000?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20quiropraxia%20ou%20osteopatia%20no%20Bosque."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Agendar no WhatsApp
+            </a>
+            <a class="btn-secondary" href="#jornada">Ver etapas da sessão</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="indicacoes" class="section">
+        <div class="container">
+          <h2 class="section-title">Quando a terapia manual faz diferença</h2>
+          <p class="section-sub">
+            Abordagem direcionada para restrições articulares, sobrecarga postural e tensão muscular
+            recorrente.
+          </p>
+          <div class="grid-3">
+            <article class="card">
+              <span class="tag">Coluna cervical</span>
+              <h3>Torcicolo e rigidez</h3>
+              <p>Melhora da amplitude de movimento do pescoço, cefaleias tensionais e desconforto ao dirigir ou trabalhar.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Coluna lombar</span>
+              <h3>Lombalgia e travamentos</h3>
+              <p>Descompressão funcional e técnicas osteopáticas para reduzir compensações após longos períodos sentados.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Cadeia global</span>
+              <h3>Integração articular</h3>
+              <p>Avaliação de pelve, costelas e ombros para que o alívio não dependa de manobras isoladas.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="jornada" class="section">
+        <div class="container">
+          <h2 class="section-title">Linha do tempo do cuidado</h2>
+          <p class="section-sub">Transparência do primeiro contato até a manutenção da estabilidade.</p>
+          <div class="timeline">
+            <div class="step">
+              <h3>Avaliação funcional</h3>
+              <p>Escuta clínica, testes de mobilidade e identificação da origem mecânica do sintoma.</p>
+            </div>
+            <div class="step">
+              <h3>Intervenção manual</h3>
+              <p>Ajustes quiropráticos e técnicas osteopáticas calibradas ao limiar de cada paciente.</p>
+            </div>
+            <div class="step">
+              <h3>Consolidação</h3>
+              <p>Orientações práticas de postura e progressão para sustentar o resultado no dia a dia.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="section">
+        <div class="container faq">
+          <h2 class="section-title">Perguntas frequentes</h2>
+          <details>
+            <summary>Qual a diferença entre quiropraxia e osteopatia na prática?</summary>
+            <p>Ambas atuam no sistema musculoesquelético; a escolha e a combinação dependem da avaliação clínica individual.</p>
+          </details>
+          <details>
+            <summary>O atendimento no Bosque exige encaminhamento médico?</summary>
+            <p>Não é obrigatório para a avaliação fisioterapêutica, mas exames prévios ajudam a contextualizar o quadro.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="cta-box">
+            <div>
+              <h2 class="section-title" style="color:#fff;margin:0;">Atendimento com hora marcada no Bosque</h2>
+              <p>Substitua o número de exemplo pelo contato oficial em <code>src/config/contact.ts</code> antes do deploy.</p>
+            </div>
+            <a
+              class="btn-primary"
+              href="https://wa.me/5568000000000?text=Ol%C3%A1!%20Quero%20verificar%20hor%C3%A1rios%20no%20Bosque."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Falar com a recepção
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>© 2026 Jucelino Castro Fisioterapia — Bosque, Rio Branco, AC</p>
+    </footer>
+
+    <script>
+      const bar = document.getElementById("scrollBar");
+      const updateBar = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = max > 0 ? `${(window.scrollY / max) * 100}%` : "0%";
+      };
+      window.addEventListener("scroll", updateBar, { passive: true });
+      updateBar();
+    </script>
+  </body>
+</html>
