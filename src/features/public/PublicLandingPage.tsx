@@ -34,6 +34,21 @@ const SPECIALTY_PAGES = [
     label: 'Pilates Clínico em Rio Branco',
     tag: 'Controle & Core',
   },
+  {
+    href: '/rpg-liberacao-miofascial-rio-branco.html',
+    label: 'RPG e Liberação Miofascial em Rio Branco',
+    tag: 'Postura & Fáscia',
+  },
+  {
+    href: '/fisioterapia-traumato-ortopedica-esportiva-rio-branco.html',
+    label: 'Fisioterapia Traumato-Ortopédica e Esportiva',
+    tag: 'Fraturas & Esporte',
+  },
+  {
+    href: '/fisioterapia-neurologica-pos-avc-rio-branco.html',
+    label: 'Fisioterapia Neurológica (Pós-AVC / AVE)',
+    tag: 'Reabilitação Neuro',
+  },
 ];
 
 export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
