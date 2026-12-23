@@ -1,3 +1,5 @@
+import React, { useState, useEffect } from 'react';
+import { SpecialtyPage, SPECIALTY_SLUGS } from './features/public/SpecialtyPage';
 import React, { useState } from 'react';
 import {
   UserRole,
