@@ -1,6 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { SpecialtyPage, SPECIALTY_SLUGS } from './features/public/SpecialtyPage';
-import React, { useState } from 'react';
 import {
   UserRole,
   User,
@@ -45,8 +43,14 @@ import { ValidationPageModal } from './features/certificates/components/Validati
 import { UserProfileModal } from './features/equipe/components/UserProfileModal';
 import { SupabaseConfigModal } from './components/common/SupabaseConfigModal';
 import { PublicLandingPage } from './features/public/PublicLandingPage';
+import { SpecialtyPage, SPECIALTY_SLUGS } from './features/public/SpecialtyPage';
 import { QuickPatientConfirmationModal } from './features/agenda/components/QuickPatientConfirmationModal';
 import { SystemUpdateBadge } from './components/common/SystemUpdateBadge';
+
+const getSpecialtySlugFromPath = (path: string) => {
+  const clean = path.replace(/^\/+/, '').replace(/\.html$/i, '');
+  return SPECIALTY_SLUGS.includes(clean) ? clean : null;
+};
 
 const AppContent: React.FC = () => {
   // --- ESTADOS GLOBAIS ---
@@ -113,6 +117,29 @@ const AppContent: React.FC = () => {
   const [openAppointmentModal, setOpenAppointmentModal] = useState(false);
   const [openPatientModal, setOpenPatientModal] = useState(false);
 
+  // --- ROTAS PÚBLICAS DE ESPECIALIDADES ---
+  const [activeSpecialtySlug, setActiveSpecialtySlug] = useState<string | null>(() =>
+    getSpecialtySlugFromPath(window.location.pathname)
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveSpecialtySlug(getSpecialtySlugFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateToHome = () => {
+    window.history.pushState({}, '', '/');
+    setActiveSpecialtySlug(null);
+  };
+
+  const navigateToSpecialty = (slug: string) => {
+    window.history.pushState({}, '', `/${slug}.html`);
+    setActiveSpecialtySlug(slug);
+  };
+
   // --- LÓGICA DE NEGÓCIO ---
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -148,19 +175,31 @@ const AppContent: React.FC = () => {
     setActiveTab('pacientes');
   };
 
+  const openValidationModal = () => {
+    setValidationInitialCode('');
+    setIsValidationModalOpen(true);
+  };
+
   // --- RENDERIZAÇÃO ---
 
-  // 1. ESTADO BLOQUEADO (LANDING PAGE)
-  if (isLocked) {
+  // 1. ESTADO BLOQUEADO (LANDING PAGE OU PÁGINA DE ESPECIALIDADE)
+  if (isLocked || !currentUser) {
     return (
       <div className="relative min-h-screen bg-white font-sans antialiased">
-        <PublicLandingPage
-          onOpenLogin={() => setIsLoginModalOpen(true)}
-          onOpenValidationModal={() => {
-            setValidationInitialCode('');
-            setIsValidationModalOpen(true);
-          }}
-        />
+        {activeSpecialtySlug ? (
+          <SpecialtyPage
+            slug={activeSpecialtySlug}
+            onOpenLogin={() => setIsLoginModalOpen(true)}
+            onOpenValidationModal={openValidationModal}
+            onNavigateHome={navigateToHome}
+            onNavigateSpecialty={navigateToSpecialty}
+          />
+        ) : (
+          <PublicLandingPage
+            onOpenLogin={() => setIsLoginModalOpen(true)}
+            onOpenValidationModal={openValidationModal}
+          />
+        )}
         <LoginOverlay
           isOpen={isLoginModalOpen}
           onClose={() => setIsLoginModalOpen(false)}
@@ -180,30 +219,7 @@ const AppContent: React.FC = () => {
     );
   }
 
-  // 2. GUARDA DEFENSIVA: sem usuário logado, volta para a landing page
-  if (!currentUser) {
-    return (
-      <div className="relative min-h-screen bg-white font-sans antialiased">
-        <PublicLandingPage
-          onOpenLogin={() => setIsLoginModalOpen(true)}
-          onOpenValidationModal={() => {
-            setValidationInitialCode('');
-            setIsValidationModalOpen(true);
-          }}
-        />
-        <LoginOverlay
-          isOpen={isLoginModalOpen}
-          onClose={() => setIsLoginModalOpen(false)}
-          users={users}
-          pendingCount={pendingUsers.length}
-          onRegisterUser={registerUser}
-          onLoginSuccess={handleSwitchUser}
-        />
-      </div>
-    );
-  }
-
-  // 3. SISTEMA INTERNO (LOGADO)
+  // 2. SISTEMA INTERNO (LOGADO)
   return (
     <div className="relative min-h-screen bg-slate-950 text-slate-200 flex flex-col font-sans antialiased selection:bg-emerald-500 selection:text-slate-950">
       <Header
@@ -255,10 +271,7 @@ const AppContent: React.FC = () => {
           onOpenWhatsAppDispatch={() => setIsWhatsAppOpen(true)}
           onOpenGoogleReview={() => setIsGoogleReviewOpen(true)}
           onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
-          onOpenValidationModal={() => {
-            setValidationInitialCode('');
-            setIsValidationModalOpen(true);
-          }}
+          onOpenValidationModal={openValidationModal}
           pendingCount={pendingUsers.length}
           pendingTasksCount={(tasks || []).filter((t) => t.status === 'pendente').length}
         />
