@@ -18,6 +18,24 @@ interface PublicLandingPageProps {
   onOpenValidationModal?: () => void;
 }
 
+const SPECIALTY_PAGES = [
+  {
+    href: '/tratamento-hernia-de-disco-rio-branco.html',
+    label: 'Tratamento de Hérnia de Disco em Rio Branco',
+    tag: 'Coluna & Ciático',
+  },
+  {
+    href: '/quiropraxia-osteopatia-bosque-rio-branco.html',
+    label: 'Quiropraxia e Osteopatia no Bosque',
+    tag: 'Terapia Manual',
+  },
+  {
+    href: '/pilates-clinico-rio-branco.html',
+    label: 'Pilates Clínico em Rio Branco',
+    tag: 'Controle & Core',
+  },
+];
+
 export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
   onOpenLogin,
   onOpenValidationModal,
@@ -62,6 +80,49 @@ export const PublicLandingPage: React.FC<PublicLandingPageProps> = ({
         <TeamSection />
         <TestimonialsSection testimonials={REAL_TESTIMONIALS} />
         <InsuranceAndContactSection whatsappUrl={CONTACT.whatsappUrl} />
+
+        {/* Linkagem interna para SEO local (páginas estáticas em /public) */}
+        <section
+          aria-labelledby="especialidades-seo-heading"
+          className="border-t border-slate-100 bg-slate-50 py-14"
+        >
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+              <div>
+                <span className="text-rose-600 text-xs font-black uppercase tracking-[0.3em] block mb-2">
+                  Guias por Especialidade
+                </span>
+                <h2
+                  id="especialidades-seo-heading"
+                  className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight"
+                >
+                  Páginas dedicadas em Rio Branco
+                </h2>
+              </div>
+              <p className="text-sm text-slate-600 max-w-md">
+                Conteúdo focado em cada quadro clínico para facilitar a busca orgânica e o
+                atendimento direto.
+              </p>
+            </div>
+
+            <nav aria-label="Páginas por especialidade" className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {SPECIALTY_PAGES.map((page) => (
+                <a
+                  key={page.href}
+                  href={page.href}
+                  className="group rounded-3xl border border-slate-200 bg-white p-6 transition-all hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-lg"
+                >
+                  <span className="text-[11px] font-black uppercase tracking-widest text-rose-600 block mb-2">
+                    {page.tag}
+                  </span>
+                  <span className="text-base font-bold text-slate-900 group-hover:text-rose-600 transition-colors block">
+                    {page.label} →
+                  </span>
+                </a>
+              ))}
+            </nav>
+          </div>
+        </section>
       </main>
 
       <PublicFooter onOpenLogin={onOpenLogin} whatsappUrl={CONTACT.whatsappUrl} />
