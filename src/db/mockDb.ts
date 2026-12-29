@@ -6,7 +6,7 @@ export const mockUsers: User[] = [
     name: 'Rômulo Chaves',
     email: 'romulochaves77@gmail.com',
     role: 'admin',
-    password: '123',
+    password: 'pbkdf2_sha256$100000$2528c64d40a5aed3ef03a102e0d66214$8f51144561263da69ce5848331f743429d5a811f15c3dbd9d39e67c157d73be3',
     specialty: 'Administrador Clínico & Gestão Integrada',
     avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
   },

@@ -1,14 +1,30 @@
-import React, { useState } from 'react';
-import { X, User as UserIcon, Lock, KeyRound, Check, Shield, Save, Phone, Mail } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  User as UserIcon,
+  Lock,
+  KeyRound,
+  Check,
+  Shield,
+  Save,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  Loader2,
+  CloudCheck,
+} from 'lucide-react';
 import { User } from '../../../types';
 import { formatPhone } from '../../../utils/masks';
 import { ClinicLogo } from '../../../components/common/ClinicLogo';
+import { verifyPassword } from '../../../utils/passwordHash';
+import type { CloudSyncResult } from '../hooks/useUserState';
 
 interface UserProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: User;
-  onUpdateProfile: (updated: Partial<User>) => void;
+  onUpdateProfile: (updated: Partial<User>) => Promise<CloudSyncResult> | void;
+  onChangePassword: (newPlainPassword: string) => Promise<CloudSyncResult>;
   onAddAuditLog?: (log: any) => void;
 }
 
@@ -17,6 +33,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onClose,
   currentUser,
   onUpdateProfile,
+  onChangePassword,
   onAddAuditLog,
 }) => {
   const [name, setName] = useState(currentUser.name || '');
@@ -29,7 +46,30 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const [isSavingInfo, setIsSavingInfo] = useState(false);
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setName(currentUser.name || '');
+      setEmail(currentUser.email || '');
+      setPhone(formatPhone(currentUser.phone || ''));
+      setCrefito(currentUser.crefito || '');
+      setSpecialty(currentUser.specialty || '');
+      setCurrentPasswordInput('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+      setMessage(null);
+    }
+  }, [currentUser, isOpen]);
 
   if (!isOpen) return null;
 
@@ -37,68 +77,107 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     setPhone(formatPhone(e.target.value));
   };
 
-  const handleSaveInfo = (e: React.FormEvent) => {
+  const handleSaveInfo = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSavingInfo(true);
+    setMessage(null);
 
-    onUpdateProfile({
-      name,
-      email,
-      phone,
-      crefito,
-      specialty,
-    });
-
-    if (onAddAuditLog) {
-      onAddAuditLog({
-        authorName: currentUser.name,
-        authorRole: currentUser.role,
-        action: 'Atualização de Perfil',
-        details: `Atualizou dados cadastrais de perfil (${name}, ${email}).`,
-        module: 'Equipe',
+    try {
+      const result = await onUpdateProfile({
+        name: name.trim(),
+        email: email.trim(),
+        phone,
+        crefito,
+        specialty,
       });
-    }
 
-    setMessage({ type: 'success', text: 'Perfil atualizado com sucesso!' });
-    setTimeout(() => setMessage(null), 3000);
+      if (onAddAuditLog) {
+        onAddAuditLog({
+          authorName: currentUser.name,
+          authorRole: currentUser.role,
+          action: 'Atualização de Perfil',
+          details: `Atualizou dados cadastrais de perfil (${name}, ${email}).`,
+          module: 'Equipe',
+        });
+      }
+
+      const cloudNote =
+        result && 'syncedToCloud' in result && result.syncedToCloud
+          ? ' Sincronizado permanentemente no banco de dados.'
+          : '';
+      setMessage({ type: 'success', text: `Perfil atualizado com sucesso!${cloudNote}` });
+    } finally {
+      setIsSavingInfo(false);
+    }
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    setMessage(null);
 
-    if (currentUser.password && currentPasswordInput !== currentUser.password) {
+    const isCurrentValid = await verifyPassword(currentPasswordInput, currentUser.password);
+    if (!isCurrentValid) {
       setMessage({ type: 'error', text: 'A senha atual informada está incorreta.' });
       return;
     }
 
-    if (!newPassword || newPassword.length < 3) {
-      setMessage({ type: 'error', text: 'A nova senha deve ter pelo menos 3 caracteres.' });
+    if (!newPassword.trim() || newPassword.trim().length < 4) {
+      setMessage({ type: 'error', text: 'A nova senha deve ter pelo menos 4 caracteres.' });
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setMessage({ type: 'error', text: 'A confirmação de senha não coincide.' });
+      setMessage({ type: 'error', text: 'A confirmação da nova senha não coincide.' });
       return;
     }
 
-    onUpdateProfile({
-      password: newPassword,
-    });
+    setIsSavingPassword(true);
+    try {
+      const result = await onChangePassword(newPassword.trim());
 
-    if (onAddAuditLog) {
-      onAddAuditLog({
-        authorName: currentUser.name,
-        authorRole: currentUser.role,
-        action: 'Alteração de Senha',
-        details: `Usuário ${currentUser.name} alterou a própria senha de acesso com sucesso.`,
-        module: 'Equipe',
-      });
+      if (!result.ok) {
+        setMessage({
+          type: 'error',
+          text: result.error || 'Não foi possível alterar a senha. Tente novamente.',
+        });
+        return;
+      }
+
+      if (onAddAuditLog) {
+        onAddAuditLog({
+          authorName: currentUser.name,
+          authorRole: currentUser.role,
+          action: 'Alteração Permanente de Senha',
+          details: `Usuário ${currentUser.name} alterou a própria senha de acesso (${
+            result.syncedToCloud ? 'sincronizada na nuvem' : 'salva localmente'
+          }).`,
+          module: 'Equipe',
+        });
+      }
+
+      setCurrentPasswordInput('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+
+      if (result.syncedToCloud) {
+        setMessage({
+          type: 'success',
+          text: 'Senha alterada permanentemente no sistema e salva na nuvem (Supabase)!',
+        });
+      } else {
+        setMessage({
+          type: 'error',
+          text: `Senha salva localmente, mas houve falha ao sincronizar na nuvem: ${
+            result.error || 'verifique sua conexão'
+          }.`,
+        });
+      }
+    } finally {
+      setIsSavingPassword(false);
     }
-
-    setCurrentPasswordInput('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setMessage({ type: 'success', text: '🔑 Senha alterada e atualizada com sucesso!' });
-    setTimeout(() => setMessage(null), 3000);
   };
 
   return (
@@ -107,7 +186,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
             <img
-              src={currentUser.avatarUrl || 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80'}
+              src={
+                currentUser.avatarUrl ||
+                'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80'
+              }
               alt={currentUser.name}
               className="h-12 w-12 rounded-2xl object-cover border-2 border-emerald-500 shadow-md"
             />
@@ -115,12 +197,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 Gestão de Perfil & Segurança
               </h2>
-              <p className="text-xs text-slate-400">Edite suas informações reais e altere sua senha de acesso</p>
+              <p className="text-xs text-slate-400">
+                Edite suas informações e altere sua senha permanentemente pelo sistema
+              </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -134,12 +219,124 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 : 'bg-rose-500/20 text-rose-300 border-rose-500/30'
             }`}
           >
-            <Check className="h-4 w-4 shrink-0" />
+            {message.type === 'success' ? (
+              <Check className="h-4 w-4 shrink-0" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0" />
+            )}
             <span>{message.text}</span>
           </div>
         )}
 
-        <form onSubmit={handleSaveInfo} className="space-y-4 rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+        {/* Password Change Form (placed prominently first for easy access) */}
+        <form
+          onSubmit={handleChangePassword}
+          className="space-y-4 rounded-2xl border border-amber-500/30 bg-slate-950/70 p-4"
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+              <KeyRound className="h-4 w-4 text-amber-400" />
+              Alterar Senha Permanentemente
+            </h3>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+              <CloudCheck className="h-3 w-3" /> Salva direto no Supabase
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Senha Atual</label>
+              <div className="relative">
+                <input
+                  type={showCurrentPassword ? 'text' : 'password'}
+                  placeholder="Informe sua senha atual"
+                  value={currentPasswordInput}
+                  onChange={(e) => setCurrentPasswordInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 pr-10 text-xs text-slate-200 focus:border-amber-500 focus:outline-none"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPassword((prev) => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-200 cursor-pointer"
+                  aria-label={showCurrentPassword ? 'Ocultar senha atual' : 'Mostrar senha atual'}
+                >
+                  {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Nova Senha</label>
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? 'text' : 'password'}
+                    placeholder="Mínimo 4 caracteres"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 pr-10 text-xs text-slate-200 focus:border-amber-500 focus:outline-none"
+                    required
+                    minLength={4}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-200 cursor-pointer"
+                    aria-label={showNewPassword ? 'Ocultar nova senha' : 'Mostrar nova senha'}
+                  >
+                    {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Confirmar Nova Senha
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    placeholder="Repita a nova senha"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 pr-10 text-xs text-slate-200 focus:border-amber-500 focus:outline-none"
+                    required
+                    minLength={4}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-200 cursor-pointer"
+                    aria-label={
+                      showConfirmPassword ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'
+                    }
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isSavingPassword}
+            className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors shadow-md cursor-pointer disabled:opacity-60"
+          >
+            {isSavingPassword ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Lock className="h-4 w-4" />
+            )}
+            <span>{isSavingPassword ? 'Salvando na nuvem...' : 'Salvar Nova Senha Permanentemente'}</span>
+          </button>
+        </form>
+
+        <form
+          onSubmit={handleSaveInfo}
+          className="space-y-4 rounded-2xl border border-slate-800 bg-slate-950/50 p-4"
+        >
           <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
             <UserIcon className="h-4 w-4 text-emerald-400" />
             Informações Pessoais & Profissionais
@@ -169,12 +366,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Telefone (Máscara DD 9 XXXX-XXXX)</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Telefone</label>
               <input
                 type="text"
                 value={phone}
                 onChange={handlePhoneChange}
-                placeholder="(61) 9 9999-8888"
+                placeholder="(68) 9 9999-8888"
                 className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-mono text-emerald-400 focus:border-emerald-500 focus:outline-none"
               />
             </div>
@@ -205,64 +402,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
           <button
             type="submit"
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition-colors shadow-md cursor-pointer"
+            disabled={isSavingInfo}
+            className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition-colors shadow-md cursor-pointer disabled:opacity-60"
           >
-            <Save className="h-4 w-4" />
-            <span>Salvar Informações do Perfil</span>
-          </button>
-        </form>
-
-        <form onSubmit={handleChangePassword} className="space-y-4 rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
-          <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-            <KeyRound className="h-4 w-4 text-amber-400" />
-            Redefinição de Senha
-          </h3>
-
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Senha Atual</label>
-              <input
-                type="password"
-                placeholder="Informe sua senha atual"
-                value={currentPasswordInput}
-                onChange={(e) => setCurrentPasswordInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Nova Senha</label>
-                <input
-                  type="password"
-                  placeholder="Digite a nova senha"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 focus:border-amber-500 focus:outline-none"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Confirmar Nova Senha</label>
-                <input
-                  type="password"
-                  placeholder="Repita a nova senha"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 focus:border-amber-500 focus:outline-none"
-                  required
-                />
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors shadow-md cursor-pointer"
-          >
-            <Lock className="h-4 w-4" />
-            <span>Redefinir Minha Senha</span>
+            {isSavingInfo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            <span>{isSavingInfo ? 'Salvando...' : 'Salvar Informações do Perfil'}</span>
           </button>
         </form>
 
@@ -277,12 +421,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
 
             <p className="text-xs text-slate-400">
-              O logo exibido em todos os ambientes do sistema é sempre o arquivo LOGOJC.PNG, sem substituição por outras imagens.
+              O logo exibido em todos os ambientes do sistema é sempre o arquivo LOGOJC.PNG, sem
+              substituição por outras imagens.
             </p>
-
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-              <ClinicLogo variant="header" showSubtitle={false} />
-            </div>
           </div>
         )}
       </div>

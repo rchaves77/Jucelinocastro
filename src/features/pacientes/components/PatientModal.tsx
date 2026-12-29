@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Patient } from '../../../types';
-import { X } from 'lucide-react';
+import { X, MapPin } from 'lucide-react';
 import { ImageUploader } from '../../../components/common/ImageUploader';
 import { formatCPF, formatPhone } from '../../../utils/masks';
 
@@ -36,7 +36,11 @@ export const PatientModal: React.FC<PatientModalProps> = ({
       setEmail(initialData.email);
       setBirthDate(initialData.birthDate);
       setGender(initialData.gender);
-      setAddress(initialData.address);
+      setAddress(
+        initialData.address && initialData.address !== 'Endereço a atualizar'
+          ? initialData.address
+          : ''
+      );
       setMainComplaint(initialData.mainComplaint);
       setPhysioId(initialData.assignedPhysioId || 'u2');
       setPhotoUrl(initialData.photoUrl || '');
@@ -167,6 +171,20 @@ export const PatientModal: React.FC<PatientModalProps> = ({
                 <option value="u3" className="bg-slate-900 text-slate-100">Dra. Aline Castro</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-200 mb-1 flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+              Endereço Completo
+            </label>
+            <input
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Rua, número, bairro, cidade - UF"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-2.5 text-xs text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none transition-colors"
+            />
           </div>
 
           <div>

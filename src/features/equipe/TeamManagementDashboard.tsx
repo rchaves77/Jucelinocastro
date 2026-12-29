@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { User, UserRole } from '../../types';
-import { useUserState } from './hooks/useUserState';
+import { useUsers } from './context/UserContext';
 import { TeamMemberModal } from './components/TeamMemberModal';
+import { useToast } from '../../components/common/Toast';
 import {
   Users,
   Shield,
@@ -25,7 +26,8 @@ export const TeamManagementDashboard: React.FC<TeamManagementDashboardProps> = (
   currentUser,
   onSwitchUser,
 }) => {
-  const { users, addUser, updateUser, deleteUser } = useUserState();
+  const { users, addUser, updateUser, deleteUser } = useUsers();
+  const { showToast } = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUserForEdit, setSelectedUserForEdit] = useState<User | null>(null);
 
@@ -39,11 +41,27 @@ export const TeamManagementDashboard: React.FC<TeamManagementDashboardProps> = (
     setIsModalOpen(true);
   };
 
-  const handleSaveUser = (userData: Omit<User, 'id'> | Partial<User>, id?: string) => {
+  const handleSaveUser = async (userData: Omit<User, 'id'> | Partial<User>, id?: string) => {
     if (id) {
-      updateUser(id, userData as Partial<User>);
+      const result = await updateUser(id, userData as Partial<User>);
+      if (result.syncedToCloud) {
+        showToast(
+          'success',
+          userData.password ? 'Perfil e senha atualizados' : 'Perfil atualizado',
+          'Alterações salvas permanentemente na nuvem (Supabase).'
+        );
+      } else {
+        showToast(
+          'warning',
+          'Salvo localmente',
+          result.error
+            ? `Falha ao sincronizar no Supabase: ${result.error}`
+            : 'Alterações salvas neste dispositivo.'
+        );
+      }
     } else {
-      addUser(userData as Omit<User, 'id'>);
+      await addUser(userData as Omit<User, 'id'>);
+      showToast('success', 'Membro cadastrado', `${(userData as Omit<User, 'id'>).name} adicionado à equipe.`);
     }
   };
 

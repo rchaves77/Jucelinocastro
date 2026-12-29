@@ -281,7 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <img
               src={
-                currentUser.photoUrl ||
+                currentUser.avatarUrl ||
                 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80'
               }
               alt={currentUser.name}
@@ -304,7 +304,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {isUserMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden z-50">
+            <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden z-50">
               <div className="border-b border-slate-800 px-4 py-3">
                 <p className="text-xs font-bold text-white truncate">{currentUser.name}</p>
                 <p className="text-[11px] text-slate-400 truncate">{currentUser.email}</p>
@@ -317,10 +317,10 @@ export const Header: React.FC<HeaderProps> = ({
                       onOpenProfileModal();
                       setIsUserMenuOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 hover:text-emerald-200 transition-colors cursor-pointer"
                   >
-                    <UserCog className="h-4 w-4 text-slate-400" />
-                    Meu Perfil
+                    <UserCog className="h-4 w-4 text-emerald-400" />
+                    Meu Perfil & Alterar Senha
                   </button>
                 )}
 

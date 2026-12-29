@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, UserRole } from '../../types';
 import { ClinicLogo } from '../../components/common/ClinicLogo';
 import { formatPhone } from '../../utils/masks';
+import { verifyPassword } from '../../utils/passwordHash';
 import {
   Lock,
   UserCheck,
@@ -15,6 +16,9 @@ import {
   KeyRound,
   X,
   ChevronLeft,
+  Eye,
+  EyeOff,
+  Loader2,
 } from 'lucide-react';
 
 interface LoginOverlayProps {
@@ -22,6 +26,7 @@ interface LoginOverlayProps {
   users: User[];
   onLoginSuccess: (user: User) => void;
   onRegisterUser: (userData: Omit<User, 'id' | 'status'> & { requestedRole?: UserRole }) => void;
+  onRefreshUsers?: () => Promise<void> | void;
   pendingCount?: number;
   onClose?: () => void;
 }
@@ -31,7 +36,7 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
   users,
   onLoginSuccess,
   onRegisterUser,
-  pendingCount = 0,
+  onRefreshUsers,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
@@ -41,6 +46,8 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
 
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
   const [loginError, setLoginError] = useState('');
 
   const [regName, setRegName] = useState('');
@@ -49,11 +56,24 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
   const [regRole, setRegRole] = useState<UserRole>('physio');
   const [regCrefito, setRegCrefito] = useState('');
   const [regSpecialty, setRegSpecialty] = useState('');
-  const [regAvatarUrl, setRegAvatarUrl] = useState(
+  const [regAvatarUrl] = useState(
     'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80'
   );
   const [regPassword, setRegPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
   const [registerSuccessMsg, setRegisterSuccessMsg] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && onRefreshUsers) {
+      onRefreshUsers();
+    }
+    if (!isOpen) {
+      setShowPassword(false);
+      setShowRegPassword(false);
+      setPassword('');
+      setLoginError('');
+    }
+  }, [isOpen, onRefreshUsers]);
 
   if (!isOpen) return null;
 
@@ -62,6 +82,7 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
   const handleSelectUser = (user: User) => {
     setSelectedUserId(user.id);
     setPassword('');
+    setShowPassword(false);
     setLoginError('');
     setLoginStep('password');
   };
@@ -69,11 +90,12 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
   const handleBackToSelect = () => {
     setLoginStep('select');
     setPassword('');
+    setShowPassword(false);
     setLoginError('');
     setSelectedUserId('');
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
 
@@ -82,13 +104,20 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
       return;
     }
 
-    const expectedPassword = selectedUser.password || '123';
-    if (password !== expectedPassword) {
-      setLoginError('Senha incorreta. Verifique e tente novamente.');
-      return;
-    }
+    setIsVerifying(true);
+    try {
+      const isValid = await verifyPassword(password, selectedUser.password);
+      if (!isValid) {
+        setLoginError('Senha incorreta. Verifique e tente novamente.');
+        return;
+      }
 
-    onLoginSuccess(selectedUser);
+      setPassword('');
+      setShowPassword(false);
+      onLoginSuccess(selectedUser);
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   const handleRegister = (e: React.FormEvent) => {
@@ -105,10 +134,12 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
       role: regRole,
       crefito: regCrefito,
       specialty: regSpecialty,
-      photoUrl: regAvatarUrl,
+      avatarUrl: regAvatarUrl,
       password: regPassword,
     });
 
+    setRegPassword('');
+    setShowRegPassword(false);
     setRegisterSuccessMsg(true);
   };
 
@@ -175,7 +206,7 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
                     >
                       <img
                         src={
-                          user.photoUrl ||
+                          user.avatarUrl ||
                           'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80'
                         }
                         alt={user.name}
@@ -207,7 +238,7 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
                 <div className="flex items-center gap-3 rounded-2xl bg-slate-800 border border-slate-700 p-3">
                   <img
                     src={
-                      selectedUser.photoUrl ||
+                      selectedUser.avatarUrl ||
                       'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80'
                     }
                     alt={selectedUser.name}
@@ -234,17 +265,26 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
                   <div className="relative">
                     <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => {
                         setPassword(e.target.value);
                         setLoginError('');
                       }}
                       placeholder="Digite sua senha"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-800 py-3 pl-10 pr-3 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+                      className="w-full rounded-xl border border-slate-700 bg-slate-800 py-3 pl-10 pr-11 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
                       autoFocus
                       required
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:text-white hover:bg-slate-700/70 transition-colors cursor-pointer"
+                      aria-label={showPassword ? 'Ocultar senha' : 'Ver senha'}
+                      title={showPassword ? 'Ocultar senha' : 'Ver senha'}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
                 </div>
 
@@ -257,10 +297,15 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer shadow-lg shadow-emerald-500/20"
+                  disabled={isVerifying}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer shadow-lg shadow-emerald-500/20 disabled:opacity-60"
                 >
-                  <Lock className="h-4 w-4" />
-                  Entrar no Sistema
+                  {isVerifying ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Lock className="h-4 w-4" />
+                  )}
+                  {isVerifying ? 'Verificando...' : 'Entrar no Sistema'}
                 </button>
 
                 <button
@@ -372,13 +417,26 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
                       <div className="relative">
                         <KeyRound className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                         <input
-                          type="password"
+                          type={showRegPassword ? 'text' : 'password'}
                           value={regPassword}
                           onChange={(e) => setRegPassword(e.target.value)}
-                          placeholder="Crie uma senha"
-                          className="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          placeholder="Crie uma senha (mínimo 4 caracteres)"
+                          minLength={4}
+                          className="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 pl-9 pr-10 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                           required
                         />
+                        <button
+                          type="button"
+                          onClick={() => setShowRegPassword((prev) => !prev)}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-white cursor-pointer"
+                          aria-label={showRegPassword ? 'Ocultar senha' : 'Ver senha'}
+                        >
+                          {showRegPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
                       </div>
                     </div>
 
@@ -425,4 +483,3 @@ export const LoginOverlay: React.FC<LoginOverlayProps> = ({
     </div>
   );
 };
-

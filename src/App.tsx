@@ -15,7 +15,7 @@ import { ChatDrawer } from './components/chat/ChatDrawer';
 import { ToastProvider } from './components/common/Toast';
 import { AgendaProvider, useAgenda } from './features/agenda/context/AgendaContext';
 import { PatientProvider, usePatients } from './features/pacientes/context/PatientContext';
-import { useUserState } from './features/equipe/hooks/useUserState';
+import { UserProvider, useUsers } from './features/equipe/context/UserContext';
 import { useEvolutionTemplates } from './features/templates/hooks/useEvolutionTemplates';
 import { useAuditState } from './features/audit/hooks/useAuditState';
 import { useCertificateState } from './features/certificates/hooks/useCertificateState';
@@ -58,12 +58,14 @@ const AppContent: React.FC = () => {
     users = [],
     activeUsers = [],
     pendingUsers = [],
+    refreshUsers,
     registerUser,
     approveUser,
     rejectUser,
     getPhysios,
     updateUser,
-  } = useUserState();
+    changeUserPassword,
+  } = useUsers();
 
   const { templates = [], addTemplate, updateTemplate, deleteTemplate } = useEvolutionTemplates();
   const { logs = [], addAuditLog, clearAuditLogs } = useAuditState();
@@ -94,7 +96,13 @@ const AppContent: React.FC = () => {
   const initialUser =
     users.find((u) => u?.name?.includes('Rômulo')) || activeUsers[0] || users[0] || null;
 
-  const [currentUser, setCurrentUser] = useState<User | null>(initialUser);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(initialUser?.id || null);
+  const currentUser =
+    users.find((u) => u.id === currentUserId) ||
+    users.find((u) => u?.name?.includes('Rômulo')) ||
+    activeUsers[0] ||
+    users[0] ||
+    null;
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(mockChatMessages);
@@ -149,7 +157,7 @@ const AppContent: React.FC = () => {
   ).length;
 
   const handleSwitchUser = (user: User) => {
-    setCurrentUser(user);
+    setCurrentUserId(user.id);
     setIsLocked(false);
     setIsLoginModalOpen(false);
     setActiveTab('dashboard');
@@ -206,6 +214,7 @@ const AppContent: React.FC = () => {
           users={users}
           pendingCount={pendingUsers.length}
           onRegisterUser={registerUser}
+          onRefreshUsers={refreshUsers}
           onLoginSuccess={handleSwitchUser}
         />
         <ValidationPageModal
@@ -227,7 +236,7 @@ const AppContent: React.FC = () => {
         users={users}
         onRoleChange={(role) => {
           const u = users.find((x) => x.role === role);
-          if (u) setCurrentUser(u);
+          if (u) setCurrentUserId(u.id);
           setActiveTab('dashboard');
         }}
         onOpenNewAppointment={() => {
@@ -385,6 +394,14 @@ const AppContent: React.FC = () => {
         onApproveUser={approveUser}
         onRejectUser={rejectUser}
       />
+      <UserProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        currentUser={currentUser}
+        onUpdateProfile={(updated) => updateUser(currentUser.id, updated)}
+        onChangePassword={(newPass) => changeUserPassword(currentUser.id, newPass)}
+        onAddAuditLog={addAuditLog}
+      />
       <SystemUpdateBadge />
     </div>
   );
@@ -393,11 +410,13 @@ const AppContent: React.FC = () => {
 export default function App() {
   return (
     <ToastProvider>
-      <AgendaProvider>
-        <PatientProvider>
-          <AppContent />
-        </PatientProvider>
-      </AgendaProvider>
+      <UserProvider>
+        <AgendaProvider>
+          <PatientProvider>
+            <AppContent />
+          </PatientProvider>
+        </AgendaProvider>
+      </UserProvider>
     </ToastProvider>
   );
 }

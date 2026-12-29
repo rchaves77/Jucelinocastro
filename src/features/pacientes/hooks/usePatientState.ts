@@ -107,7 +107,7 @@ export function usePatientState() {
         email: patientData.email || '',
         birthDate: patientData.birthDate || '1990-01-01',
         gender: patientData.gender || 'Outro',
-        address: patientData.address || 'Rio Branco - AC',
+        address: patientData.address?.trim() ?? '',
         photoUrl:
           patientData.photoUrl ||
           'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
@@ -159,6 +159,51 @@ export function usePatientState() {
 
     setIsPatientModalOpen(false);
     setEditingPatient(null);
+  };
+
+  const handleUpdatePatient = (patientId: string, updatedFields: Partial<Patient>) => {
+    let targetUpdated: Patient | null = null;
+
+    setPatients((prev) =>
+      (prev || []).map((p) => {
+        if (p.id !== patientId) return p;
+        targetUpdated = { ...p, ...updatedFields };
+        return targetUpdated;
+      })
+    );
+
+    if (selectedPatient?.id === patientId) {
+      setSelectedPatient((prev) => (prev ? { ...prev, ...updatedFields } : null));
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      const current = targetUpdated || (patients || []).find((p) => p.id === patientId);
+      const merged = current ? { ...current, ...updatedFields } : null;
+
+      if (merged) {
+        supabase
+          .from('pacientes')
+          .upsert({
+            id: merged.id,
+            name: merged.name,
+            cpf: merged.cpf,
+            phone: merged.phone,
+            email: merged.email,
+            birth_date: merged.birthDate,
+            gender: merged.gender,
+            address: merged.address,
+            photo_url: merged.photoUrl,
+            assigned_physio_id: merged.assignedPhysioId,
+            assigned_physio_name: merged.assignedPhysioName,
+            main_complaint: merged.mainComplaint,
+            status: merged.status,
+            anamnesis: merged.anamnesis,
+          })
+          .then(({ error }) => {
+            if (error) console.error('Supabase patient update error:', error.message);
+          });
+      }
+    }
   };
 
   const handleDeletePatient = (patientId: string) => {
@@ -342,6 +387,7 @@ export function usePatientState() {
     editingPatient,
     setEditingPatient,
     handleSavePatient,
+    handleUpdatePatient,
     handleDeletePatient,
     handleAddEvolution,
     handleUpdateEvolution,

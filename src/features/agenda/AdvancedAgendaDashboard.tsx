@@ -30,6 +30,7 @@ export const AdvancedAgendaDashboard: React.FC<AdvancedAgendaDashboardProps> = (
   const {
     allPatients,
     handleSavePatient,
+    handleUpdatePatient,
     handleLogPatientCancellation,
     handleLogPatientAbsence,
   } = usePatients();
@@ -124,7 +125,7 @@ export const AdvancedAgendaDashboard: React.FC<AdvancedAgendaDashboardProps> = (
         email: `${data.newPatientData.name.toLowerCase().replace(/\s+/g, '.')}@email.com`,
         birthDate: '1990-01-01',
         gender: 'Outro',
-        address: 'Endereço a atualizar',
+        address: data.newPatientData.address?.trim() || '',
         assignedPhysioId: data.physioId || 'u2',
         assignedPhysioName: data.physioName || 'Dr. Jucelino Castro',
         mainComplaint:
@@ -158,7 +159,7 @@ export const AdvancedAgendaDashboard: React.FC<AdvancedAgendaDashboardProps> = (
         email: `${data.patientName.toLowerCase().replace(/\s+/g, '.')}@email.com`,
         birthDate: '1990-01-01',
         gender: 'Outro',
-        address: 'Endereço a atualizar',
+        address: data.patientAddress?.trim() || '',
         assignedPhysioId: data.physioId || 'u2',
         assignedPhysioName: data.physioName || 'Dr. Jucelino Castro',
         mainComplaint: data.notes || 'Consulta Inicial / Agendamento Direto',
@@ -174,6 +175,12 @@ export const AdvancedAgendaDashboard: React.FC<AdvancedAgendaDashboardProps> = (
           lastUpdated: new Date().toISOString().split('T')[0],
         },
       });
+    } else if (finalPatientId && typeof data.patientAddress === 'string') {
+      const existingPatient = patientSource.find((p) => p.id === finalPatientId);
+      const trimmedAddr = data.patientAddress.trim();
+      if (existingPatient && trimmedAddr && existingPatient.address !== trimmedAddr) {
+        handleUpdatePatient(finalPatientId, { address: trimmedAddr });
+      }
     }
 
     const saved = handleCreateOrUpdate({

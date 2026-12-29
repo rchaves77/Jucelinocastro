@@ -49,6 +49,7 @@ export const PatientManagementDashboard: React.FC<PatientManagementDashboardProp
     editingPatient,
     setEditingPatient,
     handleSavePatient,
+    handleUpdatePatient,
     handleDeletePatient,
     handleAddEvolution,
     handleUpdateEvolution,
@@ -96,6 +97,10 @@ export const PatientManagementDashboard: React.FC<PatientManagementDashboardProp
       <PatientMedicalRecord
         patient={selectedPatient}
         onBack={() => setSelectedPatient(null)}
+        onUpdatePatient={(id, fields) => {
+          handleUpdatePatient(id, fields);
+          showToast('success', 'Prontuário atualizado', 'Endereço salvo com sucesso.');
+        }}
         onAddEvolution={handleAddEvolution}
         onUpdateEvolution={handleUpdateEvolution}
         onDeleteEvolution={handleDeleteEvolution}

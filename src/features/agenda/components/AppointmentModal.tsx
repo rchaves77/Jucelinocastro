@@ -11,15 +11,18 @@ import {
   AlertTriangle,
   Lock,
   CheckCircle2,
+  MapPin,
 } from 'lucide-react';
 import { getSlotConfig } from '../../../config/contact';
 
 interface SaveAppointmentData extends Partial<Appointment> {
   isNewPatient?: boolean;
+  patientAddress?: string;
   newPatientData?: {
     name: string;
     phone: string;
     cpf: string;
+    address?: string;
     procedureType: string;
   };
 }
@@ -57,6 +60,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const [cpf, setCpf] = useState('');
+  const [address, setAddress] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   const [physioId, setPhysioId] = useState('u2');
@@ -128,6 +132,9 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
       setPhone(initialData.patientPhone ? formatPhone(initialData.patientPhone) : '');
       const existingP = patients.find((p) => p.id === initialData.patientId);
       setCpf(existingP?.cpf ? formatCPF(existingP.cpf) : '');
+      setAddress(
+        existingP?.address && existingP.address !== 'Endereço a atualizar' ? existingP.address : ''
+      );
       setPhysioId(initialData.physioId || 'u2');
       setDate(initialData.date || defaultDate);
       setTimeSlot(initialData.timeSlot || '09:00');
@@ -141,6 +148,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
       setPatientNameInput('');
       setPhone('');
       setCpf('');
+      setAddress('');
       setPhysioId(initialData.physioId || 'u2');
       setRoom(initialData.room || 'Quiropraxia - Sala 01');
       setDate(initialData.date || defaultDate);
@@ -154,6 +162,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
       setPatientNameInput('');
       setPhone('');
       setCpf('');
+      setAddress('');
       setPhysioId('u2');
       setRoom('Quiropraxia - Sala 01');
       setDate(defaultDate);
@@ -177,6 +186,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
       setSelectedPatientId(match.id);
       if (match.phone) setPhone(formatPhone(match.phone));
       if (match.cpf) setCpf(formatCPF(match.cpf));
+      setAddress(match.address && match.address !== 'Endereço a atualizar' ? match.address : '');
     } else {
       setSelectedPatientId(null);
     }
@@ -253,10 +263,12 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     const payload: SaveAppointmentData = isNew
       ? {
           isNewPatient: true,
+          patientAddress: address.trim(),
           newPatientData: {
             name: patientNameInput.trim(),
             phone: phone.trim(),
             cpf: cpf.trim() || '000.000.000-00',
+            address: address.trim(),
             procedureType: type,
           },
           physioId,
@@ -275,6 +287,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
           patientId: matchedPatient.id,
           patientName: matchedPatient.name,
           patientPhone: phone.trim() || matchedPatient.phone,
+          patientAddress: address.trim(),
           patientPhoto: matchedPatient.photoUrl,
           physioId,
           physioName: resolvedPhysioName,
@@ -379,6 +392,9 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                         setSelectedPatientId(p.id);
                         if (p.phone) setPhone(formatPhone(p.phone));
                         if (p.cpf) setCpf(formatCPF(p.cpf));
+                        setAddress(
+                          p.address && p.address !== 'Endereço a atualizar' ? p.address : ''
+                        );
                         setShowSuggestions(false);
                         setErrors((prev) => ({ ...prev, patientName: undefined }));
                       }}
@@ -430,6 +446,19 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                   className="w-full min-w-0 rounded-xl border border-slate-700 bg-slate-900 p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
                 />
               </div>
+            </div>
+
+            <div className="pt-1">
+              <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
+                <MapPin className="h-3 w-3 text-emerald-400" /> Endereço do Paciente
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Rua, número, bairro, cidade - UF"
+                className="w-full rounded-xl border border-slate-700 bg-slate-900 p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
             </div>
           </div>
 

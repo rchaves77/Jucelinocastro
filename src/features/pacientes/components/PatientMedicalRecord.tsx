@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { Patient, Evolution, ExamAttachment, User, EvolutionTemplate } from '../../../types';
 import {
   ArrowLeft,
@@ -21,12 +21,15 @@ import {
   ShieldAlert,
   Tag,
   MessageSquare,
+  MapPin,
+  Save,
 } from 'lucide-react';
 import { TemplateManagerModal } from '../../templates/components/TemplateManagerModal';
 
 interface PatientMedicalRecordProps {
   patient: Patient;
   onBack: () => void;
+  onUpdatePatient?: (patientId: string, updatedFields: Partial<Patient>) => void;
   onAddEvolution: (patientId: string, evo: Omit<Evolution, 'id'>) => void;
   onUpdateEvolution?: (patientId: string, evolutionId: string, evo: Partial<Evolution>) => void;
   onDeleteEvolution?: (patientId: string, evolutionId: string) => void;
@@ -43,6 +46,7 @@ interface PatientMedicalRecordProps {
 export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
   patient,
   onBack,
+  onUpdatePatient,
   onAddEvolution,
   onUpdateEvolution,
   onDeleteEvolution,
@@ -61,6 +65,45 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
   const [painAfter, setPainAfter] = useState(2);
   const [procedureInput, setProcedureInput] = useState('');
   const [nextGoalsInput, setNextGoalsInput] = useState('Continuar protocolo terapêutico.');
+
+  // Address editing state inside medical record
+  const hasRealAddress = Boolean(
+    patient.address && patient.address.trim() && patient.address.trim() !== 'Endereço a atualizar'
+  );
+  const [isEditingAddress, setIsEditingAddress] = useState(!hasRealAddress);
+  const [addressDraft, setAddressDraft] = useState(hasRealAddress ? patient.address : '');
+  const [addressSavedFeedback, setAddressSavedFeedback] = useState(false);
+
+  useEffect(() => {
+    const valid = Boolean(
+      patient.address && patient.address.trim() && patient.address.trim() !== 'Endereço a atualizar'
+    );
+    setAddressDraft(valid ? patient.address : '');
+    setIsEditingAddress(!valid);
+  }, [patient.id, patient.address]);
+
+  const handleSaveAddress = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onUpdatePatient) return;
+
+    const cleanedAddress = addressDraft.trim();
+    onUpdatePatient(patient.id, { address: cleanedAddress });
+    setIsEditingAddress(false);
+    setAddressSavedFeedback(true);
+    setTimeout(() => setAddressSavedFeedback(false), 3000);
+
+    if (onAddAuditLog) {
+      onAddAuditLog({
+        authorName: currentUser?.name || patient.assignedPhysioName,
+        authorRole: currentUser?.role || 'physio',
+        action: 'Atualização de Endereço',
+        details: `Atualizou o endereço no prontuário de ${patient.name}.`,
+        targetPatientName: patient.name,
+        targetPatientId: patient.id,
+        module: 'Prontuário',
+      });
+    }
+  };
 
   // Editing state for existing / draft evolutions
   const [editingEvoId, setEditingEvoId] = useState<string | null>(null);
@@ -233,15 +276,81 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
       <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 min-h-[350px] text-slate-200">
         {activeTab === 'geral' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-slate-300">
-            <div>
+            <div className="space-y-3">
               <h4 className="font-bold text-slate-100 text-sm mb-3 flex items-center gap-2">
                 <UserIcon className="h-4 w-4 text-emerald-400" /> Dados Pessoais
               </h4>
               <p><strong className="text-slate-200">Telefone:</strong> {patient.phone}</p>
-              <p className="mt-2"><strong className="text-slate-200">E-mail:</strong> {patient.email}</p>
-              <p className="mt-2"><strong className="text-slate-200">Data de Nasc.:</strong> {patient.birthDate}</p>
-              <p className="mt-2"><strong className="text-slate-200">Gênero:</strong> {patient.gender}</p>
-              <p className="mt-2"><strong>Endereço:</strong> {patient.address}</p>
+              <p><strong className="text-slate-200">E-mail:</strong> {patient.email || 'Não informado'}</p>
+              <p><strong className="text-slate-200">Data de Nasc.:</strong> {patient.birthDate}</p>
+              <p><strong className="text-slate-200">Gênero:</strong> {patient.gender}</p>
+
+              {/* Endereço editável diretamente no prontuário */}
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2 mt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-200 flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                    Endereço do Paciente
+                  </span>
+                  {onUpdatePatient && !isEditingAddress && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddressDraft(hasRealAddress ? patient.address : '');
+                        setIsEditingAddress(true);
+                      }}
+                      className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-slate-700 transition-colors cursor-pointer print:hidden"
+                    >
+                      <Edit3 className="h-3 w-3" />
+                      <span>Editar</span>
+                    </button>
+                  )}
+                </div>
+
+                {isEditingAddress && onUpdatePatient ? (
+                  <form onSubmit={handleSaveAddress} className="space-y-2 print:hidden">
+                    <input
+                      type="text"
+                      value={addressDraft}
+                      onChange={(e) => setAddressDraft(e.target.value)}
+                      placeholder="Rua, número, bairro, cidade - UF"
+                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      {hasRealAddress && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAddressDraft(patient.address);
+                            setIsEditingAddress(false);
+                          }}
+                          className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        className="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer"
+                      >
+                        <Save className="h-3 w-3" />
+                        <span>Salvar Endereço</span>
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <p className="text-slate-200 leading-relaxed">
+                    {hasRealAddress ? patient.address : 'Endereço não informado'}
+                  </p>
+                )}
+
+                {addressSavedFeedback && (
+                  <p className="flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                    <Check className="h-3.5 w-3.5" />
+                    Endereço salvo no prontuário!
+                  </p>
+                )}
+              </div>
             </div>
             <div>
               <h4 className="font-bold text-slate-100 text-sm mb-3">Vínculo Clínico</h4>
