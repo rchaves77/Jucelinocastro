@@ -11,6 +11,7 @@ import { useToast } from '../../components/common/Toast';
 interface PatientManagementDashboardProps {
   onZoomImage: (title: string, url: string, category?: string, date?: string, notes?: string) => void;
   selectedPatientIdParam?: string | null;
+  onSelectedPatientChange?: (patientId: string | null) => void;
   externalOpenModal?: boolean;
   onCloseExternalModal?: () => void;
   currentUser?: User;
@@ -24,6 +25,7 @@ interface PatientManagementDashboardProps {
 export const PatientManagementDashboard: React.FC<PatientManagementDashboardProps> = ({
   onZoomImage,
   selectedPatientIdParam,
+  onSelectedPatientChange,
   externalOpenModal,
   onCloseExternalModal,
   currentUser,
@@ -63,6 +65,8 @@ export const PatientManagementDashboard: React.FC<PatientManagementDashboardProp
     if (selectedPatientIdParam) {
       const match = (allPatients || []).find((p) => p.id === selectedPatientIdParam);
       if (match) setSelectedPatient(match);
+    } else {
+      setSelectedPatient(null);
     }
   }, [selectedPatientIdParam, allPatients]);
 
@@ -96,7 +100,10 @@ export const PatientManagementDashboard: React.FC<PatientManagementDashboardProp
     return (
       <PatientMedicalRecord
         patient={selectedPatient}
-        onBack={() => setSelectedPatient(null)}
+        onBack={() => {
+          setSelectedPatient(null);
+          if (onSelectedPatientChange) onSelectedPatientChange(null);
+        }}
         onUpdatePatient={(id, fields) => {
           handleUpdatePatient(id, fields);
           showToast('success', 'Prontuário atualizado', 'Endereço salvo com sucesso.');
@@ -129,7 +136,10 @@ export const PatientManagementDashboard: React.FC<PatientManagementDashboardProp
 
       <PatientTable
         patients={patients}
-        onSelectPatient={(p) => setSelectedPatient(p)}
+        onSelectPatient={(p) => {
+          setSelectedPatient(p);
+          if (onSelectedPatientChange) onSelectedPatientChange(p.id);
+        }}
         onEditPatient={(p) => {
           setEditingPatient(p);
           setIsPatientModalOpen(true);

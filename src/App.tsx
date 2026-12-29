@@ -46,7 +46,14 @@ import { PublicLandingPage } from './features/public/PublicLandingPage';
 import { SpecialtyPage, SPECIALTY_SLUGS } from './features/public/SpecialtyPage';
 import { QuickPatientConfirmationModal } from './features/agenda/components/QuickPatientConfirmationModal';
 import { useTheme } from './hooks/useTheme';
-import { LayoutDashboard, Calendar, Plus, Users } from 'lucide-react';
+import {
+  parseInternalRoute,
+  buildInternalPath,
+  readSavedSessionUserId,
+  saveSessionUserId,
+  clearSavedSession,
+} from './config/routes';
+import { LayoutDashboard, Calendar, Plus, Users, MessageSquare } from 'lucide-react';
 
 const getSpecialtySlugFromPath = (path: string) => {
   const clean = path.replace(/^\/+/, '').replace(/\.html$/i, '');
@@ -95,23 +102,38 @@ const AppContent: React.FC = () => {
   // AgendaProvider — fonte única de verdade da agenda
   const { appointments, allAppointments, handleCreateOrUpdate } = useAgenda();
 
+  // --- ROTA INICIAL & SESSÃO PERSISTIDA ---
+  const initialInternalRoute =
+    typeof window !== 'undefined' ? parseInternalRoute(window.location.pathname) : null;
+  const initialSavedUserId = readSavedSessionUserId();
+
   // --- ESTADOS DE INTERFACE ---
   const initialUser =
-    users.find((u) => u?.name?.includes('Rômulo')) || activeUsers[0] || users[0] || null;
+    (initialSavedUserId ? users.find((u) => u.id === initialSavedUserId) : null) ||
+    users.find((u) => u?.name?.includes('Rômulo')) ||
+    activeUsers[0] ||
+    users[0] ||
+    null;
 
-  const [currentUserId, setCurrentUserId] = useState<string | null>(initialUser?.id || null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(
+    initialSavedUserId || initialUser?.id || null
+  );
   const currentUser =
     users.find((u) => u.id === currentUserId) ||
     users.find((u) => u?.name?.includes('Rômulo')) ||
     activeUsers[0] ||
     users[0] ||
     null;
-  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(
+    initialInternalRoute?.tab || 'dashboard'
+  );
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(mockChatMessages);
-  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(
+    Boolean(initialInternalRoute?.tab === 'chat' && initialSavedUserId)
+  );
   const [isGoogleReviewOpen, setIsGoogleReviewOpen] = useState(false);
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
   const [isPendingModalOpen, setIsPendingModalOpen] = useState(false);
@@ -124,21 +146,80 @@ const AppContent: React.FC = () => {
   const [isCertificateModalOpen, setIsCertificateModalOpen] = useState(false);
   const [isValidationModalOpen, setIsValidationModalOpen] = useState(false);
   const [validationInitialCode, setValidationInitialCode] = useState('');
-  const [isLocked, setIsLocked] = useState<boolean>(true);
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
-  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
+  const [isLocked, setIsLocked] = useState<boolean>(
+    !(Boolean(initialInternalRoute) && Boolean(initialSavedUserId))
+  );
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(
+    Boolean(initialInternalRoute) && !Boolean(initialSavedUserId)
+  );
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(
+    initialInternalRoute?.patientId || null
+  );
   const [openAppointmentModal, setOpenAppointmentModal] = useState(false);
   const [openPatientModal, setOpenPatientModal] = useState(false);
 
-  // --- ROTAS PÚBLICAS DE ESPECIALIDADES ---
+  // --- ROTAS PÚBLICAS & INTERNAS ---
   const [activeSpecialtySlug, setActiveSpecialtySlug] = useState<string | null>(() =>
     getSpecialtySlugFromPath(window.location.pathname)
   );
 
+  const navigateToTab = (
+    tab: ActiveTab,
+    options?: { patientId?: string | null; replace?: boolean }
+  ) => {
+    const nextPatientId = tab === 'pacientes' ? (options?.patientId ?? null) : null;
+    setActiveTab(tab);
+    setSelectedPatientId(nextPatientId);
+
+    if (tab === 'chat') {
+      setIsChatOpen(true);
+    }
+
+    const nextPath = buildInternalPath(tab, nextPatientId);
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      if (options?.replace) {
+        window.history.replaceState({}, '', nextPath);
+      } else {
+        window.history.pushState({}, '', nextPath);
+      }
+    }
+  };
+
+  // Normaliza /sistema -> /sistema/painel sem perder histórico
+  useEffect(() => {
+    if (!isLocked && typeof window !== 'undefined') {
+      const expectedPath = buildInternalPath(activeTab, selectedPatientId);
+      if (window.location.pathname === '/sistema' || window.location.pathname === '/sistema/') {
+        window.history.replaceState({}, '', expectedPath);
+      }
+    }
+  }, [isLocked, activeTab, selectedPatientId]);
+
   useEffect(() => {
     const onPopState = () => {
-      setActiveSpecialtySlug(getSpecialtySlugFromPath(window.location.pathname));
+      const pathname = window.location.pathname;
+      const parsedInternal = parseInternalRoute(pathname);
+
+      if (parsedInternal) {
+        const hasSession = Boolean(readSavedSessionUserId());
+        setActiveTab(parsedInternal.tab);
+        setSelectedPatientId(parsedInternal.patientId);
+        setActiveSpecialtySlug(null);
+        if (hasSession) {
+          setIsLocked(false);
+          setIsLoginModalOpen(false);
+        } else {
+          setIsLocked(true);
+          setIsLoginModalOpen(true);
+        }
+        return;
+      }
+
+      setActiveSpecialtySlug(getSpecialtySlugFromPath(pathname));
+      setIsLocked(true);
+      setIsLoginModalOpen(false);
     };
+
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -162,10 +243,33 @@ const AppContent: React.FC = () => {
   ).length;
 
   const handleSwitchUser = (user: User) => {
+    saveSessionUserId(user.id);
     setCurrentUserId(user.id);
     setIsLocked(false);
     setIsLoginModalOpen(false);
+
+    const parsedCurrent =
+      typeof window !== 'undefined' ? parseInternalRoute(window.location.pathname) : null;
+    if (parsedCurrent) {
+      navigateToTab(parsedCurrent.tab, {
+        patientId: parsedCurrent.patientId,
+        replace: true,
+      });
+    } else {
+      navigateToTab('dashboard');
+    }
+  };
+
+  const handleLogout = () => {
+    clearSavedSession();
+    setIsLocked(true);
+    setIsChatOpen(false);
     setActiveTab('dashboard');
+    setSelectedPatientId(null);
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
+    setActiveSpecialtySlug(null);
   };
 
   const handleConfirmAttendance = (app: Appointment) => {
@@ -184,8 +288,7 @@ const AppContent: React.FC = () => {
   };
 
   const navigateToPatientRecord = (patientId: string) => {
-    setSelectedPatientId(patientId);
-    setActiveTab('pacientes');
+    navigateToTab('pacientes', { patientId });
   };
 
   const openValidationModal = () => {
@@ -194,13 +297,26 @@ const AppContent: React.FC = () => {
   };
 
   const handleQuickNewAppointment = () => {
-    setActiveTab('agenda');
+    navigateToTab('agenda');
     setOpenAppointmentModal(true);
   };
 
   const handleQuickNewPatient = () => {
-    setActiveTab('pacientes');
+    navigateToTab('pacientes');
     setOpenPatientModal(true);
+  };
+
+  const handleSendChatMessage = (content: string) => {
+    if (!currentUser) return;
+    const newMsg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      senderId: currentUser.id,
+      senderName: currentUser.name,
+      senderRole: currentUser.role,
+      content,
+      timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+    };
+    setChatMessages((prev) => [...prev, newMsg]);
   };
 
   // --- RENDERIZAÇÃO ---
@@ -253,14 +369,17 @@ const AppContent: React.FC = () => {
         onToggleTheme={toggleTheme}
         onRoleChange={(role) => {
           const u = users.find((x) => x.role === role);
-          if (u) setCurrentUserId(u.id);
-          setActiveTab('dashboard');
+          if (u) {
+            saveSessionUserId(u.id);
+            setCurrentUserId(u.id);
+          }
+          navigateToTab('dashboard');
         }}
         onOpenNewAppointment={handleQuickNewAppointment}
         onOpenNewPatient={handleQuickNewPatient}
         onToggleChat={() => setIsChatOpen(!isChatOpen)}
         onOpenProfileModal={() => setIsProfileModalOpen(true)}
-        onLogout={() => setIsLocked(true)}
+        onLogout={handleLogout}
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
         pendingConfirmationsCount={pendingConfirmationsCount}
@@ -271,7 +390,7 @@ const AppContent: React.FC = () => {
         onDeleteNotification={deleteNotification}
         onClearNotifications={clearNotifications}
         onSelectNotification={(notif) => {
-          if (notif.linkTab) setActiveTab(notif.linkTab as ActiveTab);
+          if (notif.linkTab) navigateToTab(notif.linkTab as ActiveTab);
         }}
       />
 
@@ -279,8 +398,7 @@ const AppContent: React.FC = () => {
         <Sidebar
           activeTab={activeTab}
           onTabChange={(tab) => {
-            if (tab !== 'pacientes') setSelectedPatientId(null);
-            setActiveTab(tab);
+            navigateToTab(tab);
             if (typeof window !== 'undefined' && window.innerWidth < 1024) {
               setIsSidebarOpen(false);
             }
@@ -303,7 +421,7 @@ const AppContent: React.FC = () => {
             <PatientPortal
               patients={allPatients}
               appointments={appointments}
-              onGoToBooking={() => setActiveTab('online-booking')}
+              onGoToBooking={() => navigateToTab('online-booking')}
             />
           ) : (
             <>
@@ -312,9 +430,9 @@ const AppContent: React.FC = () => {
                   patients={allPatients}
                   appointments={appointments}
                   userName={currentUser.name}
-                  onNavigateToAgenda={() => setActiveTab('agenda')}
-                  onNavigateToPatients={() => setActiveTab('pacientes')}
-                  onNavigateToAnalytics={() => setActiveTab('analytics')}
+                  onNavigateToAgenda={() => navigateToTab('agenda')}
+                  onNavigateToPatients={() => navigateToTab('pacientes')}
+                  onNavigateToAnalytics={() => navigateToTab('analytics')}
                   onOpenNewAppointment={handleQuickNewAppointment}
                   onOpenNewPatient={handleQuickNewPatient}
                 />
@@ -324,8 +442,8 @@ const AppContent: React.FC = () => {
                 <PhysioDashboard
                   patients={allPatients}
                   appointments={appointments}
-                  onNavigateToAgenda={() => setActiveTab('agenda')}
-                  onNavigateToPatients={() => setActiveTab('pacientes')}
+                  onNavigateToAgenda={() => navigateToTab('agenda')}
+                  onNavigateToPatients={() => navigateToTab('pacientes')}
                   onSelectPatient={navigateToPatientRecord}
                   onOpenNewPatient={handleQuickNewPatient}
                 />
@@ -336,9 +454,9 @@ const AppContent: React.FC = () => {
                   appointments={appointments}
                   onConfirmAttendance={handleConfirmAttendance}
                   userName={currentUser.name}
-                  onNavigateToAgenda={() => setActiveTab('agenda')}
-                  onNavigateToPatients={() => setActiveTab('pacientes')}
-                  onNavigateToTasks={() => setActiveTab('tarefas')}
+                  onNavigateToAgenda={() => navigateToTab('agenda')}
+                  onNavigateToPatients={() => navigateToTab('pacientes')}
+                  onNavigateToTasks={() => navigateToTab('tarefas')}
                   onOpenNewAppointment={handleQuickNewAppointment}
                   onOpenNewPatient={handleQuickNewPatient}
                 />
@@ -371,6 +489,9 @@ const AppContent: React.FC = () => {
               {activeTab === 'pacientes' && (
                 <PatientManagementDashboard
                   selectedPatientIdParam={selectedPatientId}
+                  onSelectedPatientChange={(patientId) =>
+                    navigateToTab('pacientes', { patientId })
+                  }
                   externalOpenModal={openPatientModal}
                   onCloseExternalModal={() => setOpenPatientModal(false)}
                   currentUser={currentUser}
@@ -394,6 +515,30 @@ const AppContent: React.FC = () => {
                 />
               )}
 
+              {activeTab === 'chat' && (
+                <div className="rounded-3xl border border-slate-300/90 dark:border-slate-800 bg-[#F1F5F8] dark:bg-slate-900 p-8 text-center space-y-4 max-w-lg mx-auto mt-8 shadow-sm">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">
+                    <MessageSquare className="h-7 w-7" />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                      Chat Interno da Clínica
+                    </h2>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Comunicação rápida e privada entre recepção, fisioterapeutas e administração.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsChatOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 dark:bg-emerald-500 px-5 py-2.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-700 dark:hover:bg-emerald-400 transition-colors cursor-pointer"
+                  >
+                    <MessageSquare className="h-4 w-4" />
+                    Abrir Conversas
+                  </button>
+                </div>
+              )}
+
               {activeTab === 'online-booking' && <OnlineBooking />}
             </>
           )}
@@ -409,7 +554,7 @@ const AppContent: React.FC = () => {
           <div className="grid grid-cols-4 items-center gap-1 max-w-md mx-auto">
             <button
               type="button"
-              onClick={() => setActiveTab('dashboard')}
+              onClick={() => navigateToTab('dashboard')}
               className={`flex flex-col items-center justify-center min-h-[46px] rounded-xl transition-colors cursor-pointer ${
                 activeTab === 'dashboard'
                   ? 'text-emerald-700 dark:text-emerald-400 font-bold'
@@ -422,7 +567,7 @@ const AppContent: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setActiveTab('agenda')}
+              onClick={() => navigateToTab('agenda')}
               className={`flex flex-col items-center justify-center min-h-[46px] rounded-xl transition-colors cursor-pointer ${
                 activeTab === 'agenda'
                   ? 'text-emerald-700 dark:text-emerald-400 font-bold'
@@ -445,10 +590,7 @@ const AppContent: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => {
-                setSelectedPatientId(null);
-                setActiveTab('pacientes');
-              }}
+              onClick={() => navigateToTab('pacientes')}
               className={`flex flex-col items-center justify-center min-h-[46px] rounded-xl transition-colors cursor-pointer ${
                 activeTab === 'pacientes'
                   ? 'text-emerald-700 dark:text-emerald-400 font-bold'
@@ -464,12 +606,19 @@ const AppContent: React.FC = () => {
 
       {/* Modais Globais */}
       <ImageZoomModal />
+      <ChatDrawer
+        isOpen={isChatOpen}
+        onClose={() => setIsChatOpen(false)}
+        messages={chatMessages}
+        onSendMessage={handleSendChatMessage}
+        currentUser={currentUser}
+      />
       <QuickPatientConfirmationModal
         isOpen={isPatientConfirmationOpen}
         onClose={() => setIsPatientConfirmationOpen(false)}
         appointments={allAppointments}
         onConfirmAttendance={handleConfirmAttendance}
-        onNavigateToAgenda={() => setActiveTab('agenda')}
+        onNavigateToAgenda={() => navigateToTab('agenda')}
       />
       <SupabaseConfigModal
         isOpen={isSupabaseModalOpen}
