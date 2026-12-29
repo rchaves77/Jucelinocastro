@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { fetchCloudJsonCollection, upsertCloudJsonRecord } from './lib/supabase';
 import {
   UserRole,
   User,
@@ -130,10 +131,44 @@ const AppContent: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(mockChatMessages);
+  const chatCloudAvailableRef = useRef(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const saved = localStorage.getItem('jc_chat_messages');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // fallback
+    }
+    return mockChatMessages;
+  });
   const [isChatOpen, setIsChatOpen] = useState(
     Boolean(initialInternalRoute?.tab === 'chat' && initialSavedUserId)
   );
+
+  useEffect(() => {
+    let active = true;
+    fetchCloudJsonCollection<ChatMessage>('chat_mensagens').then(({ available, items }) => {
+      if (!active) return;
+      chatCloudAvailableRef.current = available;
+      if (available && Array.isArray(items) && items.length > 0) {
+        setChatMessages([...items].reverse());
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('jc_chat_messages', JSON.stringify(chatMessages));
+    } catch {
+      // Cache local apenas
+    }
+  }, [chatMessages]);
   const [isGoogleReviewOpen, setIsGoogleReviewOpen] = useState(false);
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
   const [isPendingModalOpen, setIsPendingModalOpen] = useState(false);
@@ -317,6 +352,7 @@ const AppContent: React.FC = () => {
       timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
     };
     setChatMessages((prev) => [...prev, newMsg]);
+    upsertCloudJsonRecord('chat_mensagens', newMsg, chatCloudAvailableRef.current);
   };
 
   // --- RENDERIZAÇÃO ---

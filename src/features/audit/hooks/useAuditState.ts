@@ -1,5 +1,12 @@
-import { useState, useEffect } from 'react';
-import { AuditLog, UserRole } from '../../../types';
+import { useState, useEffect, useRef } from 'react';
+import { AuditLog } from '../../../types';
+import {
+  fetchCloudJsonCollection,
+  upsertCloudJsonRecord,
+  clearCloudJsonTable,
+} from '../../../lib/supabase';
+
+const CLOUD_TABLE = 'auditoria';
 
 const INITIAL_AUDIT_LOGS: AuditLog[] = [
   {
@@ -8,7 +15,8 @@ const INITIAL_AUDIT_LOGS: AuditLog[] = [
     authorName: 'Katiuscia Braga Castro',
     authorRole: 'secretary',
     action: 'Confirmação de Presença & Auto-Evolução',
-    details: 'Confirmou presença do paciente João Silva para atendimento das 08:00 (Sala 01 - Ortopedia). Rascunho de evolução gerado automaticamente.',
+    details:
+      'Confirmou presença do paciente João Silva para atendimento das 08:00 (Sala 01 - Ortopedia). Rascunho de evolução gerado automaticamente.',
     targetPatientName: 'João Silva',
     targetPatientId: 'p1',
     module: 'Atendimento/Recepção',
@@ -19,7 +27,8 @@ const INITIAL_AUDIT_LOGS: AuditLog[] = [
     authorName: 'Dr. Jean Chaves',
     authorRole: 'physio',
     action: 'Edição de Evolução Clínica',
-    details: 'Completou considerações clínicas na evolução gerada na recepção. Procedimentos: Liberacao miofascial, Mobilizacao articular.',
+    details:
+      'Completou considerações clínicas na evolução gerada na recepção. Procedimentos: Liberacao miofascial, Mobilizacao articular.',
     targetPatientName: 'João Silva',
     targetPatientId: 'p1',
     module: 'Prontuário',
@@ -45,6 +54,8 @@ const INITIAL_AUDIT_LOGS: AuditLog[] = [
 ];
 
 export function useAuditState() {
+  const cloudAvailableRef = useRef(false);
+
   const [logs, setLogs] = useState<AuditLog[]>(() => {
     try {
       const saved = localStorage.getItem('jc_audit_logs');
@@ -55,10 +66,24 @@ export function useAuditState() {
   });
 
   useEffect(() => {
+    let active = true;
+    fetchCloudJsonCollection<AuditLog>(CLOUD_TABLE).then(({ available, items }) => {
+      if (!active) return;
+      cloudAvailableRef.current = available;
+      if (available && Array.isArray(items) && items.length > 0) {
+        setLogs(items);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     try {
       localStorage.setItem('jc_audit_logs', JSON.stringify(logs));
-    } catch (err) {
-      console.error('Failed to save audit logs:', err);
+    } catch {
+      // Cache local apenas
     }
   }, [logs]);
 
@@ -66,19 +91,23 @@ export function useAuditState() {
     const now = new Date();
     const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
       now.getDate()
-    ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes()
+    ).padStart(2, '0')}`;
 
     const newLog: AuditLog = {
-      id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      id: `log_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       timestamp: formattedDate,
       ...logData,
     };
 
     setLogs((prev) => [newLog, ...prev]);
+    upsertCloudJsonRecord(CLOUD_TABLE, newLog, cloudAvailableRef.current);
   };
 
   const clearAuditLogs = () => {
     setLogs([]);
+    clearCloudJsonTable(CLOUD_TABLE, cloudAvailableRef.current);
   };
 
   return {

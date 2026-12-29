@@ -268,7 +268,13 @@ export function useUserState() {
   const deleteUser = (id: string) => {
     setUsers((prev) => prev.filter((user) => user.id !== id));
     if (isSupabaseConfigured && supabase) {
-      supabase.from('usuarios').delete().eq('id', id);
+      supabase
+        .from('usuarios')
+        .delete()
+        .eq('id', id)
+        .then(({ error }) => {
+          if (error) console.error('Supabase user delete error:', error.message);
+        });
     }
   };
 
@@ -308,34 +314,45 @@ export function useUserState() {
   };
 
   const approveUser = (id: string, assignedRole?: UserRole) => {
+    const target = users.find((u) => u.id === id);
+    const updatedRole = assignedRole || target?.role || 'physio';
+
     setUsers((prev) =>
-      prev.map((u) => {
-        if (u.id === id) {
-          const updatedRole = assignedRole || u.role;
-          if (isSupabaseConfigured && supabase) {
-            supabase
-              .from('usuarios')
-              .update({
-                status: 'active',
-                role: updatedRole,
-              })
-              .eq('id', id);
-          }
-          return {
-            ...u,
-            status: 'active',
-            role: updatedRole,
-          };
-        }
-        return u;
-      })
+      prev.map((u) =>
+        u.id === id
+          ? {
+              ...u,
+              status: 'active',
+              role: updatedRole,
+            }
+          : u
+      )
     );
+
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from('usuarios')
+        .update({
+          status: 'active',
+          role: updatedRole,
+        })
+        .eq('id', id)
+        .then(({ error }) => {
+          if (error) console.error('Supabase user approve error:', error.message);
+        });
+    }
   };
 
   const rejectUser = (id: string) => {
     setUsers((prev) => prev.filter((u) => u.id !== id));
     if (isSupabaseConfigured && supabase) {
-      supabase.from('usuarios').delete().eq('id', id);
+      supabase
+        .from('usuarios')
+        .delete()
+        .eq('id', id)
+        .then(({ error }) => {
+          if (error) console.error('Supabase user reject error:', error.message);
+        });
     }
   };
 

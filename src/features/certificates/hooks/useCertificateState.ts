@@ -1,7 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { AttendanceCertificate } from '../../../types';
+import {
+  fetchCloudJsonCollection,
+  upsertCloudJsonRecord,
+} from '../../../lib/supabase';
 
 const LOCAL_STORAGE_KEY = 'jc_fisioterapia_certificates_v1';
+const CLOUD_TABLE = 'declaracoes';
 
 const defaultCertificates: AttendanceCertificate[] = [
   {
@@ -36,22 +41,27 @@ const defaultCertificates: AttendanceCertificate[] = [
   },
 ];
 
+function mergeWithDefaults(list: AttendanceCertificate[]): AttendanceCertificate[] {
+  const existingIds = new Set(list.map((c) => c.id));
+  const combined = [...list];
+  defaultCertificates.forEach((def) => {
+    if (!existingIds.has(def.id)) {
+      combined.push(def);
+    }
+  });
+  return combined;
+}
+
 export function useCertificateState() {
+  const cloudAvailableRef = useRef(false);
+
   const [certificates, setCertificates] = useState<AttendanceCertificate[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Ensure default seed certificates are present
-          const existingIds = new Set(parsed.map((c: AttendanceCertificate) => c.id));
-          const combined = [...parsed];
-          defaultCertificates.forEach((def) => {
-            if (!existingIds.has(def.id)) {
-              combined.push(def);
-            }
-          });
-          return combined;
+          return mergeWithDefaults(parsed);
         }
       }
     } catch (e) {
@@ -61,10 +71,24 @@ export function useCertificateState() {
   });
 
   useEffect(() => {
+    let active = true;
+    fetchCloudJsonCollection<AttendanceCertificate>(CLOUD_TABLE).then(({ available, items }) => {
+      if (!active) return;
+      cloudAvailableRef.current = available;
+      if (available && Array.isArray(items) && items.length > 0) {
+        setCertificates(mergeWithDefaults(items));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     try {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(certificates));
-    } catch (e) {
-      console.error('Error saving certificates to localStorage', e);
+    } catch {
+      // Cache local apenas
     }
   }, [certificates]);
 
@@ -81,7 +105,8 @@ export function useCertificateState() {
     const todayStr = new Date().toISOString().split('T')[0];
     const codeNum = Math.floor(1000 + Math.random() * 9000);
     const certId = `JC-DECL-${new Date().getFullYear()}-${codeNum}`;
-    const baseUrl = typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '';
+    const baseUrl =
+      typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '';
 
     const newCert: AttendanceCertificate = {
       id: certId,
@@ -99,14 +124,15 @@ export function useCertificateState() {
       status: 'valid',
     };
 
-    // Synchronously update localStorage to avoid any React state async delay when validating immediately
+    upsertCloudJsonRecord(CLOUD_TABLE, newCert, cloudAvailableRef.current);
+
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       const currentList: AttendanceCertificate[] = saved ? JSON.parse(saved) : [];
       const updatedList = [newCert, ...currentList.filter((c) => c.id !== newCert.id)];
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedList));
-    } catch (e) {
-      console.error('Error synchronously persisting new certificate', e);
+    } catch {
+      // Cache local apenas
     }
 
     setCertificates((prev) => [newCert, ...prev.filter((c) => c.id !== newCert.id)]);
@@ -123,7 +149,6 @@ export function useCertificateState() {
     const upper = cleanInput.toUpperCase();
     const stripped = upper.replace(/[^A-Z0-9]/g, '');
 
-    // 1. Search in current memory state
     let match = certificates.find((c) => {
       if (!c || !c.id) return false;
       const certUpper = c.id.toUpperCase();
@@ -132,7 +157,6 @@ export function useCertificateState() {
     });
     if (match) return match;
 
-    // 2. Search in localStorage directly (avoids any stale closure)
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
@@ -147,11 +171,10 @@ export function useCertificateState() {
           if (match) return match;
         }
       }
-    } catch (e) {
-      console.error('Error searching certificate in localStorage', e);
+    } catch {
+      // Ignora erro de leitura local
     }
 
-    // 3. Fallback for default seed certificates (e.g. 2345, 8801)
     match = defaultCertificates.find((c) => {
       const certUpper = c.id.toUpperCase();
       const certStripped = certUpper.replace(/[^A-Z0-9]/g, '');

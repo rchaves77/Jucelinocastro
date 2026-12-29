@@ -5,6 +5,26 @@ import { supabase, isSupabaseConfigured } from '../../../lib/supabase';
 
 export type ViewMode = 'day' | 'week' | 'month';
 
+const ENCAIXE_TAG = '[ENCAIXE]';
+
+function encodeNotesWithEncaixe(notes?: string, isEncaixe?: boolean): string {
+  const clean = (notes || '').replace(/\s*\[ENCAIXE\]\s*/g, ' ').trim();
+  if (!isEncaixe) return clean;
+  return clean ? `${ENCAIXE_TAG} ${clean}` : ENCAIXE_TAG;
+}
+
+function decodeNotesAndEncaixe(rawNotes?: string | null, rawColumn?: boolean | null): {
+  notes: string;
+  isEncaixe: boolean;
+} {
+  const text = rawNotes || '';
+  const hasTag = text.includes(ENCAIXE_TAG);
+  return {
+    notes: text.replace(/\s*\[ENCAIXE\]\s*/g, ' ').trim(),
+    isEncaixe: Boolean(rawColumn || hasTag),
+  };
+}
+
 export function useAgendaState() {
   const [appointments, setAppointments] = useState<Appointment[]>(() => {
     try {
@@ -25,64 +45,84 @@ export function useAgendaState() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
 
-  // Busca inicial no Supabase, quando configurado
+  // Busca inicial no Supabase (nuvem), quando configurado
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
     async function fetchCloudAppointments() {
       try {
         const { data, error } = await supabase!.from('agendamentos').select('*');
-        if (!error && Array.isArray(data) && data.length > 0) {
-          const mapped: Appointment[] = data.map((item) => ({
-            id: item.id,
-            patientId: item.patient_id || 'p1',
-            patientName: item.patient_name,
-            patientPhone: item.patient_phone || '(68) 99999-9999',
-            physioId: item.physio_id || 'u2',
-            physioName: item.physio_name || 'Dr. Jucelino Castro',
-            date: item.date,
-            timeSlot: item.time_slot,
-            status: item.status as AppointmentStatus,
-            type: item.type as AppointmentType,
-            room: item.room || 'Quiropraxia - Sala 01',
-            price: Number(item.price) || 180,
-            notes: item.notes,
-            isEncaixe: Boolean(item.is_encaixe || item.isEncaixe),
-          }));
+        if (!error && Array.isArray(data)) {
+          const mapped: Appointment[] = data.map((item) => {
+            const { notes, isEncaixe } = decodeNotesAndEncaixe(
+              item.notes,
+              item.is_encaixe ?? item.isEncaixe
+            );
+            return {
+              id: item.id,
+              patientId: item.patient_id || 'p1',
+              patientName: item.patient_name,
+              patientPhone: item.patient_phone || '(68) 99999-9999',
+              physioId: item.physio_id || 'u2',
+              physioName: item.physio_name || 'Dr. Jucelino Castro',
+              date: item.date,
+              timeSlot: item.time_slot,
+              status: item.status as AppointmentStatus,
+              type: item.type as AppointmentType,
+              room: item.room || 'Quiropraxia - Sala 01',
+              price: Number(item.price) || 180,
+              notes,
+              isEncaixe,
+            };
+          });
           setAppointments(mapped);
         }
       } catch (err) {
-        console.warn('Supabase agendamentos fetch falhou, usando estado local:', err);
+        console.warn('Supabase agendamentos fetch falhou, usando cache local:', err);
       }
     }
 
     fetchCloudAppointments();
   }, []);
 
-  // Persistência local
+  // Cache local rápido (dados oficiais ficam no Supabase)
   useEffect(() => {
     try {
       localStorage.setItem('jc_appointments', JSON.stringify(appointments));
-    } catch (err) {
-      console.error('Falha ao salvar agendamentos no localStorage:', err);
+    } catch {
+      // Ignora caso o cache local esteja cheio
     }
   }, [appointments]);
+
+  const syncStatusToCloud = (id: string, status: AppointmentStatus) => {
+    if (!isSupabaseConfigured || !supabase) return;
+    supabase
+      .from('agendamentos')
+      .update({ status })
+      .eq('id', id)
+      .then(({ error }) => {
+        if (error) console.error('Supabase status update falhou:', error.message);
+      });
+  };
 
   // Transição automática de in_progress para completed após 30 minutos
   useEffect(() => {
     const interval = setInterval(() => {
       const now = Date.now();
+      const autoCompletedIds: string[] = [];
       setAppointments((prev) =>
         (prev || []).map((app) => {
           if (app.status === 'in_progress' && app.inProgressAt) {
             const startTime = new Date(app.inProgressAt).getTime();
             if (now - startTime >= 30 * 60 * 1000) {
+              autoCompletedIds.push(app.id);
               return { ...app, status: 'completed' };
             }
           }
           return app;
         })
       );
+      autoCompletedIds.forEach((id) => syncStatusToCloud(id, 'completed'));
     }, 30000);
 
     return () => clearInterval(interval);
@@ -165,26 +205,27 @@ export function useAgendaState() {
     }
 
     if (isSupabaseConfigured && supabase) {
+      const payload = {
+        id: targetApp.id,
+        patient_id: targetApp.patientId,
+        patient_name: targetApp.patientName,
+        patient_phone: targetApp.patientPhone,
+        physio_id: targetApp.physioId,
+        physio_name: targetApp.physioName,
+        date: targetApp.date,
+        time_slot: targetApp.timeSlot,
+        status: targetApp.status,
+        type: targetApp.type,
+        room: targetApp.room,
+        price: targetApp.price,
+        notes: encodeNotesWithEncaixe(targetApp.notes, targetApp.isEncaixe),
+      };
+
       supabase
         .from('agendamentos')
-        .upsert({
-          id: targetApp.id,
-          patient_id: targetApp.patientId,
-          patient_name: targetApp.patientName,
-          patient_phone: targetApp.patientPhone,
-          physio_id: targetApp.physioId,
-          physio_name: targetApp.physioName,
-          date: targetApp.date,
-          time_slot: targetApp.timeSlot,
-          status: targetApp.status,
-          type: targetApp.type,
-          room: targetApp.room,
-          price: targetApp.price,
-          notes: targetApp.notes,
-          is_encaixe: targetApp.isEncaixe,
-        })
+        .upsert(payload)
         .then(({ error }) => {
-          if (error) console.warn('Supabase upsert falhou:', error.message);
+          if (error) console.error('Supabase agendamentos upsert falhou:', error.message);
         });
     }
 
@@ -200,36 +241,28 @@ export function useAgendaState() {
         app.id === id ? { ...app, status: 'in_progress', inProgressAt: nowIso } : app
       )
     );
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('agendamentos').update({ status: 'in_progress' }).eq('id', id);
-    }
+    syncStatusToCloud(id, 'in_progress');
   };
 
   const handleCancelAppointment = (id: string) => {
     setAppointments((prev) =>
       (prev || []).map((app) => (app.id === id ? { ...app, status: 'canceled' } : app))
     );
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('agendamentos').update({ status: 'canceled' }).eq('id', id);
-    }
+    syncStatusToCloud(id, 'canceled');
   };
 
   const handleAbsenceAppointment = (id: string) => {
     setAppointments((prev) =>
       (prev || []).map((app) => (app.id === id ? { ...app, status: 'no_show' } : app))
     );
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('agendamentos').update({ status: 'no_show' }).eq('id', id);
-    }
+    syncStatusToCloud(id, 'no_show');
   };
 
   const handleCompleteAppointment = (id: string) => {
     setAppointments((prev) =>
       (prev || []).map((app) => (app.id === id ? { ...app, status: 'completed' } : app))
     );
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('agendamentos').update({ status: 'completed' }).eq('id', id);
-    }
+    syncStatusToCloud(id, 'completed');
   };
 
   return {

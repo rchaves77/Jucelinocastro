@@ -1,8 +1,84 @@
-import { useState, useEffect } from 'react';
-import { Patient, Evolution, ExamAttachment } from '../../../types';
+import { useState, useEffect, useCallback } from 'react';
+import { Patient, Evolution, ExamAttachment, Anamnesis } from '../../../types';
 import { mockPatients } from '../../../db/mockDb';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabase';
 import { resolvePatientPhotoUrl } from '../../../utils/patientAvatar';
+
+interface CloudAnamnesisPayload extends Anamnesis {
+  __evolutions?: Evolution[];
+  __exams?: ExamAttachment[];
+}
+
+function packPatientForCloud(patient: Patient) {
+  const baseAnamnesis: Anamnesis = patient.anamnesis || {
+    mainComplaint: patient.mainComplaint || '',
+    illnessHistory: '',
+    painScale: 5,
+    physicalExam: '',
+    postureAnalysis: '',
+    treatmentPlan: '',
+    goals: '',
+    clinicalObs: '',
+    lastUpdated: new Date().toISOString().split('T')[0],
+  };
+
+  const anamnesisPayload: CloudAnamnesisPayload = {
+    ...baseAnamnesis,
+    __evolutions: patient.evolutions || [],
+    __exams: patient.exams || [],
+  };
+
+  return {
+    id: patient.id,
+    name: patient.name,
+    cpf: patient.cpf,
+    phone: patient.phone,
+    email: patient.email,
+    birth_date: patient.birthDate,
+    gender: patient.gender,
+    address: patient.address,
+    photo_url: patient.photoUrl,
+    assigned_physio_id: patient.assignedPhysioId,
+    assigned_physio_name: patient.assignedPhysioName,
+    main_complaint: patient.mainComplaint,
+    status: patient.status,
+    anamnesis: anamnesisPayload,
+  };
+}
+
+function unpackCloudAnamnesis(raw: any, fallbackComplaint: string): {
+  anamnesis: Anamnesis;
+  evolutions: Evolution[];
+  exams: ExamAttachment[];
+} {
+  const safeRaw = raw && typeof raw === 'object' ? raw : {};
+  const evolutions: Evolution[] = Array.isArray(safeRaw.__evolutions) ? safeRaw.__evolutions : [];
+  const exams: ExamAttachment[] = Array.isArray(safeRaw.__exams) ? safeRaw.__exams : [];
+
+  const anamnesis: Anamnesis = {
+    mainComplaint: safeRaw.mainComplaint ?? fallbackComplaint ?? '',
+    illnessHistory: safeRaw.illnessHistory ?? '',
+    painScale: typeof safeRaw.painScale === 'number' ? safeRaw.painScale : 5,
+    physicalExam: safeRaw.physicalExam ?? '',
+    postureAnalysis: safeRaw.postureAnalysis ?? '',
+    treatmentPlan: safeRaw.treatmentPlan ?? '',
+    goals: safeRaw.goals ?? '',
+    clinicalObs: safeRaw.clinicalObs ?? '',
+    lastUpdated: safeRaw.lastUpdated ?? '2026-01-01',
+  };
+
+  return { anamnesis, evolutions, exams };
+}
+
+function syncPatientToCloud(patient: Patient) {
+  if (!isSupabaseConfigured || !supabase) return;
+  supabase
+    .from('pacientes')
+    .upsert(packPatientForCloud(patient))
+    .then(({ error }) => {
+      if (error) console.error('Supabase patient sync error:', error.message);
+    });
+}
 
 export function usePatientState() {
   const [patients, setPatients] = useState<Patient[]>(() => {
@@ -33,72 +109,91 @@ export function usePatientState() {
     async function fetchCloudPatients() {
       try {
         const { data, error } = await supabase!.from('pacientes').select('*');
-        if (!error && Array.isArray(data) && data.length > 0) {
-          const mapped: Patient[] = data.map((item) => ({
-            id: item.id,
-            name: item.name,
-            cpf: item.cpf,
-            phone: item.phone,
-            email: item.email,
-            birthDate: item.birth_date,
-            gender: item.gender,
-            address: item.address,
-            photoUrl: resolvePatientPhotoUrl({
+        if (!error && Array.isArray(data)) {
+          const mapped: Patient[] = data.map((item) => {
+            const { anamnesis, evolutions, exams } = unpackCloudAnamnesis(
+              item.anamnesis,
+              item.main_complaint || ''
+            );
+            return {
               id: item.id,
               name: item.name,
+              cpf: item.cpf,
+              phone: item.phone,
+              email: item.email,
+              birthDate: item.birth_date,
               gender: item.gender,
-              photoUrl: item.photo_url,
-            }),
-            status: item.status || 'Ativo',
-            assignedPhysioId: item.assigned_physio_id || 'u2',
-            assignedPhysioName: item.assigned_physio_name || 'Dr. Jucelino Castro',
-            mainComplaint: item.main_complaint || 'Sem queixa informada.',
-            createdAt: item.created_at
-              ? new Date(item.created_at).toISOString().split('T')[0]
-              : '2026-01-01',
-            anamnesis: item.anamnesis || {
-              mainComplaint: item.main_complaint || '',
-              illnessHistory: '',
-              painScale: 5,
-              physicalExam: '',
-              postureAnalysis: '',
-              treatmentPlan: '',
-              goals: '',
-              clinicalObs: '',
-              lastUpdated: '2026-01-01',
-            },
-            evolutions: [],
-            exams: [],
-          }));
+              address: item.address,
+              photoUrl: resolvePatientPhotoUrl({
+                id: item.id,
+                name: item.name,
+                gender: item.gender,
+                photoUrl: item.photo_url,
+              }),
+              status: item.status || 'Ativo',
+              assignedPhysioId: item.assigned_physio_id || 'u2',
+              assignedPhysioName: item.assigned_physio_name || 'Dr. Jucelino Castro',
+              mainComplaint: item.main_complaint || 'Sem queixa informada.',
+              createdAt: item.created_at
+                ? new Date(item.created_at).toISOString().split('T')[0]
+                : '2026-01-01',
+              anamnesis,
+              evolutions,
+              exams,
+            };
+          });
           setPatients(mapped);
         }
       } catch (err) {
-        console.warn('Supabase fetch falhou, usando estado local:', err);
+        console.warn('Supabase fetch falhou, usando cache local:', err);
       }
     }
 
     fetchCloudPatients();
   }, []);
 
+  // Cache local leve (remove imagens base64 grandes para nunca estourar cota; fotos completas ficam no Supabase)
   useEffect(() => {
     try {
-      localStorage.setItem('jc_patients', JSON.stringify(patients));
+      const lightweight = patients.map((p) => ({
+        ...p,
+        photoUrl: p.photoUrl?.startsWith('data:') ? '' : p.photoUrl,
+        exams: (p.exams || []).map((ex) => ({
+          ...ex,
+          imageUrl: ex.imageUrl?.startsWith('data:') ? '' : ex.imageUrl,
+        })),
+      }));
+      localStorage.setItem('jc_patients', JSON.stringify(lightweight));
     } catch {
-      try {
-        const lightweight = patients.map((p) => ({
-          ...p,
-          avatarUrl: p.avatarUrl?.startsWith('data:') ? '' : p.avatarUrl,
-          exams: (p.exams || []).map((ex) => ({
-            ...ex,
-            imageUrl: ex.imageUrl?.startsWith('data:') ? '' : ex.imageUrl,
-          })),
-        }));
-        localStorage.setItem('jc_patients', JSON.stringify(lightweight));
-      } catch {
-        // Ignora silenciosamente se exceder a cota local (dados principais persistem no Supabase)
-      }
+      // Ignora silenciosamente se exceder cota local — fonte oficial é a nuvem Supabase
     }
   }, [patients]);
+
+  const mutateAndSyncPatient = useCallback(
+    (patientId: string, updater: (patient: Patient) => Patient) => {
+      let updatedSnapshot: Patient | null = null;
+
+      setPatients((prev) =>
+        (prev || []).map((p) => {
+          if (p.id !== patientId) return p;
+          updatedSnapshot = updater(p);
+          return updatedSnapshot;
+        })
+      );
+
+      setSelectedPatient((prev) => (prev && prev.id === patientId ? updater(prev) : prev));
+
+      if (updatedSnapshot) {
+        syncPatientToCloud(updatedSnapshot);
+      } else {
+        const existing = patients.find((p) => p.id === patientId);
+        if (existing) {
+          syncPatientToCloud(updater(existing));
+        }
+      }
+    },
+    [patients]
+  );
 
   const filteredPatients = (patients || []).filter((p) => {
     const q = searchQuery.toLowerCase().trim();
@@ -167,88 +262,20 @@ export function usePatientState() {
       setPatients((prev) => [updatedOrNewPatient, ...(prev || [])]);
     }
 
-    if (isSupabaseConfigured && supabase) {
-      supabase
-        .from('pacientes')
-        .upsert({
-          id: updatedOrNewPatient.id,
-          name: updatedOrNewPatient.name,
-          cpf: updatedOrNewPatient.cpf,
-          phone: updatedOrNewPatient.phone,
-          email: updatedOrNewPatient.email,
-          birth_date: updatedOrNewPatient.birthDate,
-          gender: updatedOrNewPatient.gender,
-          address: updatedOrNewPatient.address,
-          photo_url: updatedOrNewPatient.photoUrl,
-          assigned_physio_id: updatedOrNewPatient.assignedPhysioId,
-          assigned_physio_name: updatedOrNewPatient.assignedPhysioName,
-          main_complaint: updatedOrNewPatient.mainComplaint,
-          status: updatedOrNewPatient.status,
-          anamnesis: updatedOrNewPatient.anamnesis,
-        })
-        .then(({ error }) => {
-          if (error) console.error('Supabase patient sync error:', error.message);
-        });
-    }
+    syncPatientToCloud(updatedOrNewPatient);
 
     setIsPatientModalOpen(false);
     setEditingPatient(null);
   };
 
   const handleUpdatePatient = (patientId: string, updatedFields: Partial<Patient>) => {
-    let targetUpdated: Patient | null = null;
-
-    setPatients((prev) =>
-      (prev || []).map((p) => {
-        if (p.id !== patientId) return p;
-        const merged = { ...p, ...updatedFields };
-        targetUpdated = {
-          ...merged,
-          photoUrl: resolvePatientPhotoUrl(merged),
-        };
-        return targetUpdated;
-      })
-    );
-
-    if (selectedPatient?.id === patientId) {
-      setSelectedPatient((prev) => {
-        if (!prev) return null;
-        const merged = { ...prev, ...updatedFields };
-        return {
-          ...merged,
-          photoUrl: resolvePatientPhotoUrl(merged),
-        };
-      });
-    }
-
-    if (isSupabaseConfigured && supabase) {
-      const current = targetUpdated || (patients || []).find((p) => p.id === patientId);
-      const merged = current ? { ...current, ...updatedFields } : null;
-
-      if (merged) {
-        supabase
-          .from('pacientes')
-          .upsert({
-            id: merged.id,
-            name: merged.name,
-            cpf: merged.cpf,
-            phone: merged.phone,
-            email: merged.email,
-            birth_date: merged.birthDate,
-            gender: merged.gender,
-            address: merged.address,
-            photo_url: merged.photoUrl,
-            assigned_physio_id: merged.assignedPhysioId,
-            assigned_physio_name: merged.assignedPhysioName,
-            main_complaint: merged.mainComplaint,
-            status: merged.status,
-            anamnesis: merged.anamnesis,
-          })
-          .then(({ error }) => {
-            if (error) console.error('Supabase patient update error:', error.message);
-          });
-      }
-    }
+    mutateAndSyncPatient(patientId, (p) => {
+      const merged = { ...p, ...updatedFields };
+      return {
+        ...merged,
+        photoUrl: resolvePatientPhotoUrl(merged),
+      };
+    });
   };
 
   const handleDeletePatient = (patientId: string) => {
@@ -271,16 +298,10 @@ export function usePatientState() {
 
   const handleAddEvolution = (patientId: string, evolution: Omit<Evolution, 'id'>) => {
     const newEvo: Evolution = { ...evolution, id: `evo_${Date.now()}` };
-    setPatients((prev) =>
-      (prev || []).map((p) =>
-        p.id === patientId ? { ...p, evolutions: [newEvo, ...(p.evolutions || [])] } : p
-      )
-    );
-    if (selectedPatient?.id === patientId) {
-      setSelectedPatient((prev) =>
-        prev ? { ...prev, evolutions: [newEvo, ...(prev.evolutions || [])] } : null
-      );
-    }
+    mutateAndSyncPatient(patientId, (p) => ({
+      ...p,
+      evolutions: [newEvo, ...(p.evolutions || [])],
+    }));
   };
 
   const handleUpdateEvolution = (
@@ -288,39 +309,19 @@ export function usePatientState() {
     evolutionId: string,
     updatedEvo: Partial<Evolution>
   ) => {
-    setPatients((prev) =>
-      (prev || []).map((p) => {
-        if (p.id !== patientId) return p;
-        const newEvos = (p.evolutions || []).map((e) =>
-          e.id === evolutionId ? { ...e, ...updatedEvo } : e
-        );
-        return { ...p, evolutions: newEvos };
-      })
-    );
-    if (selectedPatient?.id === patientId) {
-      setSelectedPatient((prev) => {
-        if (!prev) return null;
-        const newEvos = (prev.evolutions || []).map((e) =>
-          e.id === evolutionId ? { ...e, ...updatedEvo } : e
-        );
-        return { ...prev, evolutions: newEvos };
-      });
-    }
+    mutateAndSyncPatient(patientId, (p) => ({
+      ...p,
+      evolutions: (p.evolutions || []).map((e) =>
+        e.id === evolutionId ? { ...e, ...updatedEvo } : e
+      ),
+    }));
   };
 
   const handleDeleteEvolution = (patientId: string, evolutionId: string) => {
-    setPatients((prev) =>
-      (prev || []).map((p) => {
-        if (p.id !== patientId) return p;
-        return { ...p, evolutions: (p.evolutions || []).filter((e) => e.id !== evolutionId) };
-      })
-    );
-    if (selectedPatient?.id === patientId) {
-      setSelectedPatient((prev) => {
-        if (!prev) return null;
-        return { ...prev, evolutions: (prev.evolutions || []).filter((e) => e.id !== evolutionId) };
-      });
-    }
+    mutateAndSyncPatient(patientId, (p) => ({
+      ...p,
+      evolutions: (p.evolutions || []).filter((e) => e.id !== evolutionId),
+    }));
   };
 
   const handleConfirmPatientAttendance = (
@@ -338,16 +339,10 @@ export function usePatientState() {
       observations: 'Registro automático gerado pela confirmação de presença.',
     };
 
-    setPatients((prev) =>
-      (prev || []).map((p) =>
-        p.id === patientId ? { ...p, evolutions: [newEvo, ...(p.evolutions || [])] } : p
-      )
-    );
-    if (selectedPatient?.id === patientId) {
-      setSelectedPatient((prev) =>
-        prev ? { ...prev, evolutions: [newEvo, ...(prev.evolutions || [])] } : null
-      );
-    }
+    mutateAndSyncPatient(patientId, (p) => ({
+      ...p,
+      evolutions: [newEvo, ...(p.evolutions || [])],
+    }));
   };
 
   const handleLogPatientCancellation = (
@@ -365,16 +360,10 @@ export function usePatientState() {
       observations: 'Registro automático gerado pelo cancelamento na agenda.',
     };
 
-    setPatients((prev) =>
-      (prev || []).map((p) =>
-        p.id === patientId ? { ...p, evolutions: [newEvo, ...(p.evolutions || [])] } : p
-      )
-    );
-    if (selectedPatient?.id === patientId) {
-      setSelectedPatient((prev) =>
-        prev ? { ...prev, evolutions: [newEvo, ...(prev.evolutions || [])] } : null
-      );
-    }
+    mutateAndSyncPatient(patientId, (p) => ({
+      ...p,
+      evolutions: [newEvo, ...(p.evolutions || [])],
+    }));
   };
 
   const handleLogPatientAbsence = (
@@ -392,30 +381,18 @@ export function usePatientState() {
       observations: 'Registro automático gerado pela marcação de falta na agenda.',
     };
 
-    setPatients((prev) =>
-      (prev || []).map((p) =>
-        p.id === patientId ? { ...p, evolutions: [newEvo, ...(p.evolutions || [])] } : p
-      )
-    );
-    if (selectedPatient?.id === patientId) {
-      setSelectedPatient((prev) =>
-        prev ? { ...prev, evolutions: [newEvo, ...(prev.evolutions || [])] } : null
-      );
-    }
+    mutateAndSyncPatient(patientId, (p) => ({
+      ...p,
+      evolutions: [newEvo, ...(p.evolutions || [])],
+    }));
   };
 
   const handleAddExam = (patientId: string, exam: Omit<ExamAttachment, 'id'>) => {
     const newExam: ExamAttachment = { ...exam, id: `ex_${Date.now()}` };
-    setPatients((prev) =>
-      (prev || []).map((p) =>
-        p.id === patientId ? { ...p, exams: [newExam, ...(p.exams || [])] } : p
-      )
-    );
-    if (selectedPatient?.id === patientId) {
-      setSelectedPatient((prev) =>
-        prev ? { ...prev, exams: [newExam, ...(prev.exams || [])] } : null
-      );
-    }
+    mutateAndSyncPatient(patientId, (p) => ({
+      ...p,
+      exams: [newExam, ...(p.exams || [])],
+    }));
   };
 
   return {

@@ -12,7 +12,7 @@ export interface SystemReleaseEntry {
   summary: string;
 }
 
-export const SYSTEM_VERSION: string = APP_VERSION || __APP_VERSION__ || '2.5.3';
+export const SYSTEM_VERSION: string = APP_VERSION || __APP_VERSION__ || '2.6.0';
 export const LAST_SYSTEM_UPDATE: string = LAST_UPDATE_FORMATTED || __APP_LAST_UPDATE__;
 export const SYSTEM_VERSION_YEAR: string = BUILD_YEAR || __APP_VERSION_YEAR__ || String(new Date().getFullYear());
 export const SYSTEM_AUTHOR = 'Rômulo Chaves - @Cliente_Box';
@@ -42,6 +42,11 @@ export const UPDATE_SCALE_META: Record<
 };
 
 export const SYSTEM_CHANGELOG: SystemReleaseEntry[] = [
+  {
+    version: '2.6.0',
+    scale: 'minor',
+    summary: 'Sincronização em nuvem corrigida na agenda, equipe, evoluções, exames e módulos extras',
+  },
   {
     version: '2.5.3',
     scale: 'patch',
