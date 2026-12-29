@@ -45,7 +45,6 @@ import { SupabaseConfigModal } from './components/common/SupabaseConfigModal';
 import { PublicLandingPage } from './features/public/PublicLandingPage';
 import { SpecialtyPage, SPECIALTY_SLUGS } from './features/public/SpecialtyPage';
 import { QuickPatientConfirmationModal } from './features/agenda/components/QuickPatientConfirmationModal';
-import { SystemUpdateBadge } from './components/common/SystemUpdateBadge';
 import { useTheme } from './hooks/useTheme';
 import { LayoutDashboard, Calendar, Plus, Users } from 'lucide-react';
 
@@ -504,7 +503,6 @@ const AppContent: React.FC = () => {
         onChangePassword={(newPass) => changeUserPassword(currentUser.id, newPass)}
         onAddAuditLog={addAuditLog}
       />
-      {!isSidebarOpen && <SystemUpdateBadge />}
     </div>
   );
 };
