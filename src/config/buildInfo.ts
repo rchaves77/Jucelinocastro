@@ -1,21 +1,81 @@
-export const LAST_SYSTEM_UPDATE: string =
-  typeof __APP_LAST_UPDATE__ !== 'undefined'
-    ? __APP_LAST_UPDATE__
-    : new Intl.DateTimeFormat('pt-BR', {
-        timeZone: 'America/Rio_Branco',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      })
-        .format(new Date())
-        .replace(', ', ' às ');
+import {
+  LAST_UPDATE_FORMATTED,
+  BUILD_YEAR,
+  APP_VERSION,
+} from 'virtual:system-build-info';
 
-export const SYSTEM_VERSION_YEAR: string =
-  typeof __APP_VERSION_YEAR__ !== 'undefined'
-    ? __APP_VERSION_YEAR__
-    : String(new Date().getFullYear());
+export type UpdateScale = 'major' | 'minor' | 'patch';
 
+export interface SystemReleaseEntry {
+  version: string;
+  scale: UpdateScale;
+  summary: string;
+}
+
+export const SYSTEM_VERSION: string = APP_VERSION || __APP_VERSION__ || '2.4.2';
+export const LAST_SYSTEM_UPDATE: string = LAST_UPDATE_FORMATTED || __APP_LAST_UPDATE__;
+export const SYSTEM_VERSION_YEAR: string = BUILD_YEAR || __APP_VERSION_YEAR__ || String(new Date().getFullYear());
 export const SYSTEM_AUTHOR = 'Rômulo Chaves - @ClienteBox';
+
+export const UPDATE_SCALE_META: Record<
+  UpdateScale,
+  { label: string; shortLabel: string; badgeClass: string }
+> = {
+  major: {
+    label: 'Grande atualização',
+    shortLabel: 'Grande',
+    badgeClass:
+      'bg-violet-600/15 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 border-violet-600/30 dark:border-violet-500/35',
+  },
+  minor: {
+    label: 'Nova melhoria',
+    shortLabel: 'Melhoria',
+    badgeClass:
+      'bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/35',
+  },
+  patch: {
+    label: 'Ajuste pequeno',
+    shortLabel: 'Ajuste',
+    badgeClass:
+      'bg-sky-600/15 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border-sky-600/30 dark:border-sky-500/35',
+  },
+};
+
+export const SYSTEM_CHANGELOG: SystemReleaseEntry[] = [
+  {
+    version: '2.4.2',
+    scale: 'patch',
+    summary: 'Menu lateral recolhível em barra compacta de ícones no desktop',
+  },
+  {
+    version: '2.4.1',
+    scale: 'patch',
+    summary: 'Data/hora real de atualização e controle de versões no menu',
+  },
+  {
+    version: '2.4.0',
+    scale: 'minor',
+    summary: 'Tema claro suave no topo e experiência mobile para agendamentos',
+  },
+  {
+    version: '2.3.0',
+    scale: 'minor',
+    summary: 'Endereço no prontuário/agenda, troca permanente de senha e avatares',
+  },
+  {
+    version: '2.0.0',
+    scale: 'major',
+    summary: 'Sistema clínico completo com agenda, prontuários e sincronização em nuvem',
+  },
+];
+
+export const CURRENT_RELEASE: SystemReleaseEntry =
+  SYSTEM_CHANGELOG.find((entry) => entry.version === SYSTEM_VERSION) || {
+    version: SYSTEM_VERSION,
+    scale: SYSTEM_VERSION.endsWith('.0.0')
+      ? 'major'
+      : SYSTEM_VERSION.endsWith('.0')
+      ? 'minor'
+      : 'patch',
+    summary: 'Atualização do sistema',
+  };
