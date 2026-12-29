@@ -46,6 +46,8 @@ import { PublicLandingPage } from './features/public/PublicLandingPage';
 import { SpecialtyPage, SPECIALTY_SLUGS } from './features/public/SpecialtyPage';
 import { QuickPatientConfirmationModal } from './features/agenda/components/QuickPatientConfirmationModal';
 import { SystemUpdateBadge } from './components/common/SystemUpdateBadge';
+import { useTheme } from './hooks/useTheme';
+import { LayoutDashboard, Calendar, Plus, Users } from 'lucide-react';
 
 const getSpecialtySlugFromPath = (path: string) => {
   const clean = path.replace(/^\/+/, '').replace(/\.html$/i, '');
@@ -53,6 +55,8 @@ const getSpecialtySlugFromPath = (path: string) => {
 };
 
 const AppContent: React.FC = () => {
+  const { theme, toggleTheme } = useTheme();
+
   // --- ESTADOS GLOBAIS ---
   const {
     users = [],
@@ -190,6 +194,16 @@ const AppContent: React.FC = () => {
     setIsValidationModalOpen(true);
   };
 
+  const handleQuickNewAppointment = () => {
+    setActiveTab('agenda');
+    setOpenAppointmentModal(true);
+  };
+
+  const handleQuickNewPatient = () => {
+    setActiveTab('pacientes');
+    setOpenPatientModal(true);
+  };
+
   // --- RENDERIZAÇÃO ---
 
   // 1. ESTADO BLOQUEADO (LANDING PAGE OU PÁGINA DE ESPECIALIDADE)
@@ -232,23 +246,19 @@ const AppContent: React.FC = () => {
 
   // 2. SISTEMA INTERNO (LOGADO)
   return (
-    <div className="relative min-h-screen bg-slate-950 text-slate-200 flex flex-col font-sans antialiased selection:bg-emerald-500 selection:text-slate-950">
+    <div className="relative min-h-screen bg-[#E5EBF1] dark:bg-slate-950 text-slate-900 dark:text-slate-200 flex flex-col font-sans antialiased selection:bg-emerald-500 selection:text-slate-950 transition-colors">
       <Header
         currentUser={currentUser}
         users={users}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onRoleChange={(role) => {
           const u = users.find((x) => x.role === role);
           if (u) setCurrentUserId(u.id);
           setActiveTab('dashboard');
         }}
-        onOpenNewAppointment={() => {
-          setActiveTab('agenda');
-          setOpenAppointmentModal(true);
-        }}
-        onOpenNewPatient={() => {
-          setActiveTab('pacientes');
-          setOpenPatientModal(true);
-        }}
+        onOpenNewAppointment={handleQuickNewAppointment}
+        onOpenNewPatient={handleQuickNewPatient}
         onToggleChat={() => setIsChatOpen(!isChatOpen)}
         onOpenProfileModal={() => setIsProfileModalOpen(true)}
         onLogout={() => setIsLocked(true)}
@@ -289,7 +299,7 @@ const AppContent: React.FC = () => {
           pendingTasksCount={(tasks || []).filter((t) => t.status === 'pendente').length}
         />
 
-        <main className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full overflow-y-auto">
+        <main className="flex-1 p-3 sm:p-5 md:p-8 pb-24 md:pb-8 max-w-7xl mx-auto w-full overflow-y-auto">
           {currentUser.role === 'patient' && activeTab !== 'online-booking' ? (
             <PatientPortal
               patients={allPatients}
@@ -302,9 +312,12 @@ const AppContent: React.FC = () => {
                 <AdminDashboard
                   patients={allPatients}
                   appointments={appointments}
+                  userName={currentUser.name}
                   onNavigateToAgenda={() => setActiveTab('agenda')}
                   onNavigateToPatients={() => setActiveTab('pacientes')}
                   onNavigateToAnalytics={() => setActiveTab('analytics')}
+                  onOpenNewAppointment={handleQuickNewAppointment}
+                  onOpenNewPatient={handleQuickNewPatient}
                 />
               )}
 
@@ -312,7 +325,10 @@ const AppContent: React.FC = () => {
                 <PhysioDashboard
                   patients={allPatients}
                   appointments={appointments}
+                  onNavigateToAgenda={() => setActiveTab('agenda')}
+                  onNavigateToPatients={() => setActiveTab('pacientes')}
                   onSelectPatient={navigateToPatientRecord}
+                  onOpenNewPatient={handleQuickNewPatient}
                 />
               )}
 
@@ -322,6 +338,10 @@ const AppContent: React.FC = () => {
                   onConfirmAttendance={handleConfirmAttendance}
                   userName={currentUser.name}
                   onNavigateToAgenda={() => setActiveTab('agenda')}
+                  onNavigateToPatients={() => setActiveTab('pacientes')}
+                  onNavigateToTasks={() => setActiveTab('tarefas')}
+                  onOpenNewAppointment={handleQuickNewAppointment}
+                  onOpenNewPatient={handleQuickNewPatient}
                 />
               )}
 
@@ -341,17 +361,26 @@ const AppContent: React.FC = () => {
               {activeTab === 'agenda' && (
                 <AdvancedAgendaDashboard
                   onViewPatientRecord={navigateToPatientRecord}
+                  externalOpenModal={openAppointmentModal}
+                  onCloseExternalModal={() => setOpenAppointmentModal(false)}
                   physios={getPhysios()}
                   onGenerateCertificate={generateCertificate}
+                  onOpenWhatsAppConfirmations={() => setIsWhatsAppOpen(true)}
                 />
               )}
 
               {activeTab === 'pacientes' && (
                 <PatientManagementDashboard
                   selectedPatientIdParam={selectedPatientId}
+                  externalOpenModal={openPatientModal}
+                  onCloseExternalModal={() => setOpenPatientModal(false)}
                   currentUser={currentUser}
                   templates={templates}
+                  onAddTemplate={addTemplate}
+                  onUpdateTemplate={updateTemplate}
+                  onDeleteTemplate={deleteTemplate}
                   onAddAuditLog={addAuditLog}
+                  onZoomImage={() => {}}
                 />
               )}
 
@@ -372,8 +401,77 @@ const AppContent: React.FC = () => {
         </main>
       </div>
 
+      {/* Barra inferior mobile ergonômica com acesso em 1 toque para Agendar */}
+      {currentUser.role !== 'patient' && (
+        <nav
+          aria-label="Navegação rápida mobile"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-300/90 dark:border-slate-800 bg-[#F1F5F8]/95 dark:bg-slate-900/95 backdrop-blur-md px-2 pt-1.5 pb-safe print:hidden shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
+        >
+          <div className="grid grid-cols-4 items-center gap-1 max-w-md mx-auto">
+            <button
+              type="button"
+              onClick={() => setActiveTab('dashboard')}
+              className={`flex flex-col items-center justify-center min-h-[46px] rounded-xl transition-colors cursor-pointer ${
+                activeTab === 'dashboard'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              <LayoutDashboard className="h-5 w-5" />
+              <span className="text-[10px] mt-0.5 leading-none">Início</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('agenda')}
+              className={`flex flex-col items-center justify-center min-h-[46px] rounded-xl transition-colors cursor-pointer ${
+                activeTab === 'agenda'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              <Calendar className="h-5 w-5" />
+              <span className="text-[10px] mt-0.5 leading-none">Agenda</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleQuickNewAppointment}
+              className="flex flex-col items-center justify-center min-h-[46px] rounded-2xl bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 font-black shadow-md shadow-emerald-600/25 active:scale-95 transition-transform cursor-pointer"
+              aria-label="Novo Agendamento"
+            >
+              <Plus className="h-5 w-5 stroke-[2.75]" />
+              <span className="text-[10px] mt-0.5 leading-none">Agendar</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPatientId(null);
+                setActiveTab('pacientes');
+              }}
+              className={`flex flex-col items-center justify-center min-h-[46px] rounded-xl transition-colors cursor-pointer ${
+                activeTab === 'pacientes'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              <Users className="h-5 w-5" />
+              <span className="text-[10px] mt-0.5 leading-none">Pacientes</span>
+            </button>
+          </div>
+        </nav>
+      )}
+
       {/* Modais Globais */}
       <ImageZoomModal />
+      <QuickPatientConfirmationModal
+        isOpen={isPatientConfirmationOpen}
+        onClose={() => setIsPatientConfirmationOpen(false)}
+        appointments={allAppointments}
+        onConfirmAttendance={handleConfirmAttendance}
+        onNavigateToAgenda={() => setActiveTab('agenda')}
+      />
       <SupabaseConfigModal
         isOpen={isSupabaseModalOpen}
         onClose={() => setIsSupabaseModalOpen(false)}
@@ -406,7 +504,7 @@ const AppContent: React.FC = () => {
         onChangePassword={(newPass) => changeUserPassword(currentUser.id, newPass)}
         onAddAuditLog={addAuditLog}
       />
-      <SystemUpdateBadge />
+      {!isSidebarOpen && <SystemUpdateBadge />}
     </div>
   );
 };

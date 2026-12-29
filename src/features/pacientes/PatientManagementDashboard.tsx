@@ -146,48 +146,48 @@ export const PatientManagementDashboard: React.FC<PatientManagementDashboardProp
       />
 
       {patientToDelete && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-2xl space-y-5">
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-950/60 dark:bg-slate-950/80 backdrop-blur-sm sm:p-4">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-slate-300 dark:border-slate-700 bg-[#F1F5F8] dark:bg-slate-900 p-6 shadow-2xl space-y-5">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 border border-rose-500/30 shrink-0">
-                <AlertTriangle className="h-6 w-6 text-rose-400" />
+                <AlertTriangle className="h-6 w-6 text-rose-600 dark:text-rose-400" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-base font-bold text-white">Excluir prontuário?</h3>
-                <p className="text-sm text-slate-300 mt-1 leading-relaxed">
-                  O prontuário de <strong className="text-white">{patientToDelete.name}</strong> será
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Excluir prontuário?</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  O prontuário de <strong className="text-slate-900 dark:text-white">{patientToDelete.name}</strong> será
                   removido permanentemente, incluindo evoluções e exames.
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl bg-slate-800 border border-slate-700 p-3 text-xs text-slate-300 space-y-1">
+            <div className="rounded-xl bg-[#E6ECF2] dark:bg-slate-800 border border-slate-300/90 dark:border-slate-700 p-3 text-xs text-slate-700 dark:text-slate-300 space-y-1">
               <p>
-                <strong className="text-slate-200">CPF:</strong> {patientToDelete.cpf}
+                <strong className="text-slate-900 dark:text-slate-200">CPF:</strong> {patientToDelete.cpf}
               </p>
               <p>
-                <strong className="text-slate-200">Telefone:</strong> {patientToDelete.phone}
+                <strong className="text-slate-900 dark:text-slate-200">Telefone:</strong> {patientToDelete.phone}
               </p>
               <p>
-                <strong className="text-slate-200">Evoluções:</strong>{' '}
+                <strong className="text-slate-900 dark:text-slate-200">Evoluções:</strong>{' '}
                 {patientToDelete.evolutions?.length || 0}
               </p>
             </div>
 
-            <p className="text-xs text-rose-300 font-semibold">
+            <p className="text-xs text-rose-600 dark:text-rose-300 font-semibold">
               Esta ação não pode ser desfeita.
             </p>
 
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <div className="flex items-center justify-end gap-2 pt-1 pb-safe">
               <button
                 onClick={() => setPatientToDelete(null)}
-                className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors cursor-pointer"
+                className="min-h-[42px] sm:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 onClick={confirmDelete}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-600 transition-colors cursor-pointer"
+                className="min-h-[42px] sm:min-h-0 inline-flex items-center gap-1.5 rounded-xl bg-rose-600 dark:bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 dark:hover:bg-rose-600 transition-colors cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Excluir definitivamente

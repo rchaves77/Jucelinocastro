@@ -33,7 +33,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({ items, id }) => {
         type="button"
         id={`${id || 'dropdown'}-trigger`}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-center h-8 w-8 rounded-full text-slate-400 hover:text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
+        className="flex items-center justify-center h-9 w-9 md:h-8 md:w-8 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors cursor-pointer"
         aria-label="Ações rápidas"
       >
         <MoreVertical className="h-4 w-4" />
@@ -42,7 +42,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({ items, id }) => {
       {isOpen && (
         <div
           id={`${id || 'dropdown'}-menu`}
-          className="absolute right-0 z-40 mt-1 w-48 origin-top-right rounded-xl bg-slate-900 shadow-2xl ring-1 ring-black/20 border border-slate-800 py-1 focus:outline-none animate-in fade-in zoom-in-95 duration-100"
+          className="absolute right-0 z-40 mt-1 w-56 origin-top-right rounded-2xl bg-[#F4F7FA] dark:bg-slate-900 shadow-2xl ring-1 ring-slate-900/10 dark:ring-black/20 border border-slate-300 dark:border-slate-800 py-1.5 focus:outline-none animate-in fade-in zoom-in-95 duration-100"
         >
           {items.map((item, idx) => (
             <button
@@ -52,16 +52,16 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({ items, id }) => {
                 item.onClick();
                 setIsOpen(false);
               }}
-              className={`flex w-full items-center gap-2 px-4 py-2 text-xs font-medium transition-colors ${
+              className={`flex w-full items-center gap-2.5 px-4 py-2.5 md:py-2 text-xs font-medium transition-colors cursor-pointer text-left ${
                 item.variant === 'danger'
-                  ? 'text-rose-400 hover:bg-rose-500/10'
+                  ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-500/10'
                   : item.variant === 'warning'
-                  ? 'text-amber-400 hover:bg-amber-500/10'
-                  : 'text-slate-200 hover:bg-slate-800 hover:text-emerald-400'
+                  ? 'text-amber-700 dark:text-amber-400 hover:bg-amber-500/10'
+                  : 'text-slate-800 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-emerald-700 dark:hover:text-emerald-400'
               }`}
             >
-              {item.icon && <span className="h-4 w-4">{item.icon}</span>}
-              {item.label}
+              {item.icon && <span className="h-4 w-4 shrink-0">{item.icon}</span>}
+              <span>{item.label}</span>
             </button>
           ))}
         </div>

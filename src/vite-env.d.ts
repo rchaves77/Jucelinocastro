@@ -24,3 +24,6 @@ declare module '*.webp' {
   const src: string;
   export default src;
 }
+
+declare const __APP_LAST_UPDATE__: string;
+declare const __APP_VERSION_YEAR__: string;

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Appointment, Patient, User } from '../../../types';
 import {
   X,
-  UserPlus,
   UserCheck,
   Shield,
   Phone,
@@ -10,8 +9,10 @@ import {
   Zap,
   AlertTriangle,
   Lock,
-  CheckCircle2,
   MapPin,
+  Sun,
+  Moon,
+  Calendar,
 } from 'lucide-react';
 import { getSlotConfig } from '../../../config/contact';
 
@@ -73,7 +74,6 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   const [isEncaixe, setIsEncaixe] = useState(false);
 
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [suggestion, setSuggestion] = useState<string | null>(null);
 
   const formatPhone = (value: string) => {
     const digits = value.replace(/\D/g, '').slice(0, 11);
@@ -100,21 +100,27 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     [slotConfig.morning, slotConfig.afternoon]
   );
 
-  // Ocupação do horário selecionado (ignora o próprio agendamento em edição)
-  const slotOccupancy = useMemo(() => {
+  // Mapa rápido de ocupação por horário na data selecionada (para os chips táteis)
+  const dayOccupancyMap = useMemo(() => {
     const editingId = initialData?.id || null;
-    const active = (existingAppointments || []).filter((app) => {
-      if (app.id === editingId) return false;
-      if (app.status === 'canceled' || app.status === 'no_show') return false;
-      return app.date === date && app.timeSlot === timeSlot;
-    });
+    const map: Record<string, { titular: Appointment | null; encaixe: Appointment | null }> = {};
+    for (const app of existingAppointments || []) {
+      if (app.id === editingId) continue;
+      if (app.status === 'canceled' || app.status === 'no_show') continue;
+      if (app.date !== date) continue;
+      if (!map[app.timeSlot]) {
+        map[app.timeSlot] = { titular: null, encaixe: null };
+      }
+      if (app.isEncaixe) {
+        map[app.timeSlot].encaixe = app;
+      } else {
+        map[app.timeSlot].titular = app;
+      }
+    }
+    return map;
+  }, [existingAppointments, date, initialData]);
 
-    return {
-      titular: active.find((a) => !a.isEncaixe) || null,
-      encaixe: active.find((a) => a.isEncaixe) || null,
-    };
-  }, [existingAppointments, date, timeSlot, initialData]);
-
+  const slotOccupancy = dayOccupancyMap[timeSlot] || { titular: null, encaixe: null };
   const titularOcupado = Boolean(slotOccupancy.titular);
   const encaixeOcupado = Boolean(slotOccupancy.encaixe);
   const slotLotado = titularOcupado && encaixeOcupado;
@@ -124,7 +130,6 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     if (!isOpen) return;
 
     setErrors({});
-    setSuggestion(null);
 
     if (initialData && initialData.id) {
       setSelectedPatientId(initialData.patientId);
@@ -207,9 +212,14 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     setTimeSlot(newSlot);
     setErrors((prev) => ({ ...prev, slot: undefined }));
 
+    const occ = dayOccupancyMap[newSlot];
     const isAfternoonSlot = slotConfig.afternoon.includes(newSlot);
     if (isSaturday && isAfternoonSlot) {
       setIsEncaixe(true);
+    } else if (occ?.titular && !occ?.encaixe) {
+      setIsEncaixe(true);
+    } else if (!occ?.titular) {
+      setIsEncaixe(false);
     }
   };
 
@@ -303,7 +313,6 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
     const result = onSave(payload);
 
-    // Se o handler retornar false, o salvamento foi rejeitado — mantém o modal aberto
     if (result === false) {
       setErrors({ slot: 'Não foi possível salvar. Verifique o horário e tente novamente.' });
       return;
@@ -318,389 +327,477 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     .filter((p) => p.name?.toLowerCase().includes(patientNameInput.toLowerCase().trim()))
     .slice(0, 6);
 
+  const renderSlotChip = (s: string, isAfternoon: boolean) => {
+    const occ = dayOccupancyMap[s];
+    const hasT = Boolean(occ?.titular);
+    const hasE = Boolean(occ?.encaixe);
+    const satOnlyEncaixe = isSaturday && isAfternoon;
+    const isFull = (hasT || satOnlyEncaixe) && hasE;
+    const isSelected = timeSlot === s;
+
+    return (
+      <button
+        key={s}
+        type="button"
+        onClick={() => handleSlotChange(s)}
+        className={`relative flex min-h-[42px] sm:min-h-[36px] flex-col items-center justify-center rounded-xl border px-2 py-1.5 font-mono text-xs font-bold tabular-nums transition-all cursor-pointer ${
+          isSelected
+            ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 border-emerald-600 dark:border-emerald-400 shadow-sm scale-[1.02]'
+            : isFull
+            ? 'border-rose-500/30 bg-rose-500/8 text-rose-700/70 dark:text-rose-400/70 line-through'
+            : hasT || hasE
+            ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:border-amber-500'
+            : 'border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:border-emerald-500'
+        }`}
+        title={
+          isFull
+            ? `${s} — Lotado`
+            : hasT
+            ? `${s} — Titular ocupado, encaixe livre`
+            : satOnlyEncaixe
+            ? `${s} — Sábado à tarde (encaixe)`
+            : `${s} — Disponível`
+        }
+      >
+        <span>{s}</span>
+        {!isSelected && (hasT || hasE) && !isFull && (
+          <span className="text-[8px] font-sans font-bold uppercase tracking-tight leading-none opacity-85">
+            Encaixe
+          </span>
+        )}
+      </button>
+    );
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-2xl rounded-3xl border border-slate-800 bg-slate-900 shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <UserCheck className="h-5 w-5 text-emerald-400" />
-            <h2 className="text-sm font-black text-slate-100 uppercase tracking-wide">
-              {initialData?.id ? 'Editar Agendamento' : 'Novo Agendamento'}
-            </h2>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-sm p-0 sm:p-4">
+      <div className="w-full max-w-2xl rounded-t-3xl sm:rounded-3xl border border-slate-300/90 dark:border-slate-800 bg-[#F1F5F8] dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] sm:max-h-[90vh]">
+        {/* Mobile Drag Handle */}
+        <div className="flex justify-center pt-2.5 pb-1 sm:hidden bg-[#F1F5F8] dark:bg-slate-900">
+          <div className="h-1.5 w-11 rounded-full bg-slate-400/60 dark:bg-slate-700" />
+        </div>
+
+        {/* Sticky Header */}
+        <div className="flex items-center justify-between border-b border-slate-300/80 dark:border-slate-800 px-5 py-3.5 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600/12 dark:bg-emerald-500/15 border border-emerald-600/30 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400">
+              <UserCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-wide">
+                {initialData?.id ? 'Editar Agendamento' : 'Novo Agendamento'}
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Preencha os dados e toque no horário desejado
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
             aria-label="Fechar"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
-          {/* Paciente */}
-          <div className="space-y-3 rounded-2xl bg-slate-950 p-4 border border-slate-800 relative">
-            <div className="relative">
-              <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center justify-between">
-                <span className="flex items-center gap-1">
-                  <UserIcon className="h-3.5 w-3.5 text-emerald-400" />
-                  Nome do Paciente *
-                </span>
-                {selectedPatientId ? (
-                  <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                    Paciente Cadastrado
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          {/* Scrollable Body */}
+          <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
+            {/* Paciente */}
+            <div className="space-y-3 rounded-2xl bg-[#E6ECF2] dark:bg-slate-950 p-3.5 sm:p-4 border border-slate-300/80 dark:border-slate-800 relative">
+              <div className="relative">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <UserIcon className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                    Nome do Paciente *
                   </span>
-                ) : patientNameInput.trim() ? (
-                  <span className="text-[10px] text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-                    Novo Paciente
-                  </span>
-                ) : null}
-              </label>
+                  {selectedPatientId ? (
+                    <span className="text-[10px] text-emerald-800 dark:text-emerald-400 font-bold bg-emerald-600/12 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-600/30 dark:border-emerald-500/20">
+                      Cadastrado
+                    </span>
+                  ) : patientNameInput.trim() ? (
+                    <span className="text-[10px] text-amber-800 dark:text-amber-400 font-bold bg-amber-500/15 dark:bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/35 dark:border-amber-500/20">
+                      Novo Paciente
+                    </span>
+                  ) : null}
+                </label>
 
-              <input
-                type="text"
-                value={patientNameInput}
-                onChange={(e) => handleNameInputChange(e.target.value)}
-                onFocus={() => setShowSuggestions(true)}
-                onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-                placeholder="DIGITE O NOME DO PACIENTE"
-                className={`w-full rounded-xl border bg-slate-900 p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 font-medium uppercase ${
-                  errors.patientName
-                    ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500'
-                    : 'border-slate-700 focus:border-emerald-500 focus:ring-emerald-500'
-                }`}
-                autoComplete="off"
-              />
+                <input
+                  type="text"
+                  value={patientNameInput}
+                  onChange={(e) => handleNameInputChange(e.target.value)}
+                  onFocus={() => setShowSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                  placeholder="DIGITE O NOME DO PACIENTE"
+                  className={`w-full rounded-xl border bg-[#F7F9FB] dark:bg-slate-900 px-3.5 py-3 sm:py-2.5 text-base sm:text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 font-medium uppercase ${
+                    errors.patientName
+                      ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500'
+                      : 'border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:ring-emerald-500'
+                  }`}
+                  autoComplete="off"
+                />
 
-              {errors.patientName && (
-                <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-400">
-                  <AlertTriangle className="h-3 w-3" />
-                  {errors.patientName}
-                </p>
-              )}
+                {errors.patientName && (
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    <AlertTriangle className="h-3 w-3" />
+                    {errors.patientName}
+                  </p>
+                )}
 
-              {showSuggestions && suggestions.length > 0 && (
-                <div className="absolute z-20 mt-1 w-full rounded-xl border border-slate-700 bg-slate-800 shadow-xl max-h-44 overflow-y-auto">
-                  {suggestions.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        setPatientNameInput(p.name);
-                        setSelectedPatientId(p.id);
-                        if (p.phone) setPhone(formatPhone(p.phone));
-                        if (p.cpf) setCpf(formatCPF(p.cpf));
-                        setAddress(
-                          p.address && p.address !== 'Endereço a atualizar' ? p.address : ''
-                        );
-                        setShowSuggestions(false);
-                        setErrors((prev) => ({ ...prev, patientName: undefined }));
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-700 transition-colors"
-                    >
-                      {p.name}
-                    </button>
-                  ))}
+                {showSuggestions && suggestions.length > 0 && (
+                  <div className="absolute z-20 mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 shadow-xl max-h-48 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-700/60">
+                    {suggestions.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setPatientNameInput(p.name);
+                          setSelectedPatientId(p.id);
+                          if (p.phone) setPhone(formatPhone(p.phone));
+                          if (p.cpf) setCpf(formatCPF(p.cpf));
+                          setAddress(
+                            p.address && p.address !== 'Endereço a atualizar' ? p.address : ''
+                          );
+                          setShowSuggestions(false);
+                          setErrors((prev) => ({ ...prev, patientName: undefined }));
+                        }}
+                        className="w-full min-h-[42px] sm:min-h-0 text-left px-3.5 py-2.5 sm:py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-emerald-600/10 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                      >
+                        <div>{p.name}</div>
+                        {p.phone && (
+                          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            {p.phone}
+                          </div>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="min-w-0">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                    <Phone className="h-3 w-3 text-emerald-700 dark:text-emerald-400" /> Celular /
+                    WhatsApp *
+                  </label>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(formatPhone(e.target.value));
+                      setErrors((prev) => ({ ...prev, phone: undefined }));
+                    }}
+                    placeholder="(68) 99206-4951"
+                    className={`w-full min-w-0 rounded-xl border bg-[#F7F9FB] dark:bg-slate-900 px-3.5 py-3 sm:py-2.5 text-base sm:text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 font-mono ${
+                      errors.phone
+                        ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500'
+                        : 'border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:ring-emerald-500'
+                    }`}
+                  />
+                  {errors.phone && (
+                    <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                      <AlertTriangle className="h-3 w-3" />
+                      {errors.phone}
+                    </p>
+                  )}
                 </div>
-              )}
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div className="min-w-0">
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
-                  <Phone className="h-3 w-3 text-emerald-400" /> Celular / WhatsApp *
+                <div className="min-w-0">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                    <Shield className="h-3 w-3 text-emerald-700 dark:text-emerald-400" /> CPF do
+                    Paciente
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={cpf}
+                    onChange={(e) => setCpf(formatCPF(e.target.value))}
+                    placeholder="000.000.000-00"
+                    className="w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-900 px-3.5 py-3 sm:py-2.5 text-base sm:text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-1">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                  <MapPin className="h-3 w-3 text-emerald-700 dark:text-emerald-400" /> Endereço do
+                  Paciente
                 </label>
                 <input
                   type="text"
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(formatPhone(e.target.value));
-                    setErrors((prev) => ({ ...prev, phone: undefined }));
-                  }}
-                  placeholder="(68) 99206-4951"
-                  className={`w-full min-w-0 rounded-xl border bg-slate-900 p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 font-mono ${
-                    errors.phone
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Rua, número, bairro, cidade - UF"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-900 px-3.5 py-3 sm:py-2.5 text-base sm:text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
+            {/* Data + Seletor Visual de Horários (Toque rápido no celular) */}
+            <div className="rounded-2xl border border-slate-300/80 dark:border-slate-800 bg-[#E6ECF2] dark:bg-slate-950 p-3.5 sm:p-4 space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                  Data da Consulta
+                </label>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => handleDateChange(e.target.value)}
+                  className={`w-full rounded-xl border bg-[#F7F9FB] dark:bg-slate-800 px-3.5 py-3 sm:py-2.5 text-base sm:text-xs font-bold font-mono text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-1 ${
+                    errors.date
                       ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500'
-                      : 'border-slate-700 focus:border-emerald-500 focus:ring-emerald-500'
+                      : 'border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:ring-emerald-500'
                   }`}
                 />
-                {errors.phone && (
-                  <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-400">
+                {errors.date && (
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
                     <AlertTriangle className="h-3 w-3" />
-                    {errors.phone}
+                    {errors.date}
                   </p>
                 )}
               </div>
 
+              {!isSunday && (
+                <div className="space-y-3">
+                  {slotConfig.morning.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-2">
+                        <Sun className="h-3.5 w-3.5" />
+                        Manhã (07:30 – 11:00)
+                      </div>
+                      <div className="grid grid-cols-4 sm:grid-cols-4 gap-2">
+                        {slotConfig.morning.map((s) => renderSlotChip(s, false))}
+                      </div>
+                    </div>
+                  )}
+
+                  {slotConfig.afternoon.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-800 dark:text-cyan-300 mb-2">
+                        <Moon className="h-3.5 w-3.5" />
+                        {isSaturday ? 'Tarde (apenas encaixe)' : 'Tarde (13:30 – 17:30)'}
+                      </div>
+                      <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                        {slotConfig.afternoon.map((s) => renderSlotChip(s, true))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Status do horário escolhido */}
+              <div className="pt-2 border-t border-slate-300/70 dark:border-slate-800 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    Ocupação das <span className="font-mono">{timeSlot}</span>
+                  </span>
+                  {slotLotado && (
+                    <span className="text-[10px] font-black text-rose-700 dark:text-rose-400 bg-rose-500/12 px-2 py-0.5 rounded-full border border-rose-500/30">
+                      LOTADO
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div
+                    className={`rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+                      titularOcupado
+                        ? 'border-emerald-600/30 dark:border-emerald-500/30 bg-emerald-600/10 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+                        : 'border-slate-300/80 dark:border-slate-800 bg-[#F7F9FB] dark:bg-slate-900 text-slate-500'
+                    }`}
+                  >
+                    <span className="block text-[9px] uppercase tracking-wider opacity-70">
+                      Titular
+                    </span>
+                    <span className="truncate block">
+                      {titularOcupado ? slotOccupancy.titular?.patientName : 'Livre'}
+                    </span>
+                  </div>
+
+                  <div
+                    className={`rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+                      encaixeOcupado
+                        ? 'border-amber-500/35 bg-amber-500/12 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                        : 'border-slate-300/80 dark:border-slate-800 bg-[#F7F9FB] dark:bg-slate-900 text-slate-500'
+                    }`}
+                  >
+                    <span className="block text-[9px] uppercase tracking-wider opacity-70">
+                      Encaixe
+                    </span>
+                    <span className="truncate block">
+                      {encaixeOcupado ? slotOccupancy.encaixe?.patientName : 'Livre'}
+                    </span>
+                  </div>
+                </div>
+
+                {titularBloqueado && (
+                  <p className="flex items-start gap-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-400">
+                    <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                    Sábado à tarde aceita apenas encaixe.
+                  </p>
+                )}
+
+                {errors.slot && (
+                  <p className="flex items-start gap-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                    {errors.slot}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Tipo: Titular ou Encaixe */}
+            <div className="rounded-2xl border border-slate-300/80 dark:border-slate-800 bg-[#E6ECF2] dark:bg-slate-950 p-3.5 space-y-2">
+              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                Tipo de Agendamento
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEncaixe(false);
+                    setErrors((prev) => ({ ...prev, slot: undefined }));
+                  }}
+                  disabled={titularOcupado || titularBloqueado}
+                  className={`min-h-[44px] sm:min-h-0 px-3 py-2.5 sm:py-2 rounded-xl text-xs font-bold transition-all ${
+                    !isEncaixe
+                      ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 shadow-sm'
+                      : 'bg-[#F7F9FB] dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                  } ${
+                    titularOcupado || titularBloqueado
+                      ? 'opacity-40 cursor-not-allowed'
+                      : 'cursor-pointer'
+                  }`}
+                >
+                  Titular
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEncaixe(true);
+                    setErrors((prev) => ({ ...prev, slot: undefined }));
+                  }}
+                  disabled={encaixeOcupado}
+                  className={`min-h-[44px] sm:min-h-0 px-3 py-2.5 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                    isEncaixe
+                      ? 'bg-amber-500 text-slate-950 shadow-sm'
+                      : 'bg-[#F7F9FB] dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                  } ${encaixeOcupado ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                >
+                  <Zap className="h-3.5 w-3.5" />
+                  Encaixe
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                {isEncaixe
+                  ? 'Encaixe: atendimento simultâneo na vaga secundária do mesmo horário.'
+                  : 'Titular: ocupa a vaga principal do horário.'}
+              </p>
+            </div>
+
+            {/* Profissional, Procedimento, Sala, Valor */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="min-w-0">
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
-                  <Shield className="h-3 w-3 text-emerald-400" /> CPF do Paciente
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Profissional
+                </label>
+                <select
+                  value={physioId}
+                  onChange={(e) => setPhysioId(e.target.value)}
+                  className="w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 px-3 py-3 sm:py-2.5 text-base sm:text-xs text-slate-900 dark:text-slate-200 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-medium"
+                >
+                  <option value="u2">Dr. Jucelino Castro</option>
+                  {physios
+                    .filter((p) => p.id !== 'u2')
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div className="min-w-0">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Tipo de Procedimento
+                </label>
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value as Appointment['type'])}
+                  className="w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 px-3 py-3 sm:py-2.5 text-base sm:text-xs text-emerald-700 dark:text-emerald-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-bold"
+                >
+                  <option value="Sessão">Sessão</option>
+                  <option value="Avaliação">Avaliação</option>
+                  <option value="Retorno">Retorno</option>
+                  <option value="Pilates">Pilates</option>
+                  <option value="RPG">RPG</option>
+                </select>
+              </div>
+
+              <div className="min-w-0">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Sala
+                </label>
+                <select
+                  value={room}
+                  onChange={(e) => setRoom(e.target.value)}
+                  className="w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 px-3 py-3 sm:py-2.5 text-base sm:text-xs text-slate-900 dark:text-slate-200 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-medium"
+                >
+                  <option value="Quiropraxia - Sala 01">Quiropraxia - Sala 01</option>
+                  <option value="Osteopatia - Sala 02">Osteopatia - Sala 02</option>
+                  <option value="Pilates - Sala 03">Pilates - Sala 03</option>
+                  <option value="RPG - Sala 04">RPG - Sala 04</option>
+                </select>
+              </div>
+
+              <div className="min-w-0">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Valor (R$)
                 </label>
                 <input
-                  type="text"
-                  value={cpf}
-                  onChange={(e) => setCpf(formatCPF(e.target.value))}
-                  placeholder="000.000.000-00"
-                  className="w-full min-w-0 rounded-xl border border-slate-700 bg-slate-900 p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
+                  type="number"
+                  inputMode="numeric"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  min="0"
+                  step="10"
+                  className="w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 px-3 py-3 sm:py-2.5 text-base sm:text-xs text-slate-900 dark:text-slate-200 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
                 />
               </div>
             </div>
 
-            <div className="pt-1">
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
-                <MapPin className="h-3 w-3 text-emerald-400" /> Endereço do Paciente
+            {/* Observações */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Observações
               </label>
-              <input
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Rua, número, bairro, cidade - UF"
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                placeholder="Informações adicionais sobre o agendamento"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 px-3.5 py-2.5 text-base sm:text-xs text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"
               />
             </div>
           </div>
 
-          {/* Data e Horário */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Data</label>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => handleDateChange(e.target.value)}
-                className={`w-full min-w-0 rounded-xl border bg-slate-800 p-2.5 text-xs text-slate-200 focus:outline-none focus:ring-1 ${
-                  errors.date
-                    ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500'
-                    : 'border-slate-700 focus:border-emerald-500 focus:ring-emerald-500'
-                }`}
-              />
-              {errors.date && (
-                <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-400">
-                  <AlertTriangle className="h-3 w-3" />
-                  {errors.date}
-                </p>
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Horário</label>
-              <select
-                value={timeSlot}
-                onChange={(e) => handleSlotChange(e.target.value)}
-                className={`w-full min-w-0 rounded-xl border bg-slate-800 p-2.5 text-xs text-slate-200 focus:outline-none focus:ring-1 font-mono ${
-                  errors.slot
-                    ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500'
-                    : 'border-slate-700 focus:border-emerald-500 focus:ring-emerald-500'
-                }`}
-              >
-                {slotConfig.morning.length > 0 && (
-                  <optgroup label="Manhã (07:30 – 11:00)">
-                    {slotConfig.morning.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {slotConfig.afternoon.length > 0 && (
-                  <optgroup label={isSaturday ? 'Tarde (apenas encaixe)' : 'Tarde (13:30 – 17:30)'}>
-                    {slotConfig.afternoon.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
-            </div>
-          </div>
-
-          {/* Status do horário */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-950 p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Ocupação das {timeSlot}
-              </span>
-              {slotLotado && (
-                <span className="text-[10px] font-black text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-500/30">
-                  LOTADO
-                </span>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div
-                className={`rounded-xl border px-3 py-2 text-[11px] font-semibold ${
-                  titularOcupado
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-800 bg-slate-900 text-slate-500'
-                }`}
-              >
-                <span className="block text-[9px] uppercase tracking-wider opacity-70">Titular</span>
-                {titularOcupado ? slotOccupancy.titular?.patientName : 'Livre'}
-              </div>
-
-              <div
-                className={`rounded-xl border px-3 py-2 text-[11px] font-semibold ${
-                  encaixeOcupado
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                    : 'border-slate-800 bg-slate-900 text-slate-500'
-                }`}
-              >
-                <span className="block text-[9px] uppercase tracking-wider opacity-70">Encaixe</span>
-                {encaixeOcupado ? slotOccupancy.encaixe?.patientName : 'Livre'}
-              </div>
-            </div>
-
-            {titularBloqueado && (
-              <p className="flex items-start gap-1.5 text-[11px] font-semibold text-amber-400">
-                <Lock className="h-3 w-3 mt-0.5 shrink-0" />
-                Sábado à tarde aceita apenas encaixe.
-              </p>
-            )}
-
-            {errors.slot && (
-              <p className="flex items-start gap-1.5 text-[11px] font-semibold text-rose-400">
-                <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
-                {errors.slot}
-              </p>
-            )}
-          </div>
-
-          {/* Tipo: Titular ou Encaixe */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-950 p-3 space-y-2">
-            <label className="block text-[11px] font-semibold text-slate-300">
-              Tipo de Agendamento
-            </label>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEncaixe(false);
-                  setErrors((prev) => ({ ...prev, slot: undefined }));
-                }}
-                disabled={titularOcupado || titularBloqueado}
-                className={`flex-1 px-3 py-2 rounded-lg text-[11px] font-bold transition-all ${
-                  !isEncaixe
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                } ${titularOcupado || titularBloqueado ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-              >
-                Titular
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEncaixe(true);
-                  setErrors((prev) => ({ ...prev, slot: undefined }));
-                }}
-                disabled={encaixeOcupado}
-                className={`flex-1 px-3 py-2 rounded-lg text-[11px] font-bold transition-all ${
-                  isEncaixe
-                    ? 'bg-amber-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                } ${encaixeOcupado ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-              >
-                Encaixe
-              </button>
-            </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              {isEncaixe
-                ? 'Encaixe: aparece na coluna secundária do mesmo horário.'
-                : 'Titular: ocupa a coluna principal do horário.'}
-            </p>
-          </div>
-
-          {/* Profissional, Procedimento, Sala, Valor */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Profissional</label>
-              <select
-                value={physioId}
-                onChange={(e) => setPhysioId(e.target.value)}
-                className="w-full min-w-0 rounded-xl border border-slate-700 bg-slate-800 p-2.5 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-medium"
-              >
-                <option value="u2">Dr. Jucelino Castro</option>
-                {physios
-                  .filter((p) => p.id !== 'u2')
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-
-            <div className="min-w-0">
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Tipo de Procedimento
-              </label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as Appointment['type'])}
-                className="w-full min-w-0 rounded-xl border border-slate-700 bg-slate-800 p-2.5 text-xs text-emerald-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-medium"
-              >
-                <option value="Sessão">Sessão</option>
-                <option value="Avaliação">Avaliação</option>
-                <option value="Retorno">Retorno</option>
-                <option value="Pilates">Pilates</option>
-                <option value="RPG">RPG</option>
-              </select>
-            </div>
-
-            <div className="min-w-0">
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Sala</label>
-              <select
-                value={room}
-                onChange={(e) => setRoom(e.target.value)}
-                className="w-full min-w-0 rounded-xl border border-slate-700 bg-slate-800 p-2.5 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-medium"
-              >
-                <option value="Quiropraxia - Sala 01">Quiropraxia - Sala 01</option>
-                <option value="Osteopatia - Sala 02">Osteopatia - Sala 02</option>
-                <option value="Pilates - Sala 03">Pilates - Sala 03</option>
-                <option value="RPG - Sala 04">RPG - Sala 04</option>
-              </select>
-            </div>
-
-            <div className="min-w-0">
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Valor (R$)</label>
-              <input
-                type="number"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                min="0"
-                step="10"
-                className="w-full min-w-0 rounded-xl border border-slate-700 bg-slate-800 p-2.5 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
-              />
-            </div>
-          </div>
-
-          {/* Observações */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Observações</label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              placeholder="Informações adicionais sobre o agendamento"
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 p-2.5 text-xs text-slate-200 placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"
-            />
-          </div>
-
-          {/* Footer */}
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          {/* Sticky Bottom Footer (sempre acessível no mobile) */}
+          <div className="flex items-center justify-end gap-2.5 px-4 sm:px-6 py-3.5 pb-safe border-t border-slate-300/80 dark:border-slate-800 bg-[#F1F5F8] dark:bg-slate-900 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-700 transition-colors cursor-pointer"
+              className="min-h-[46px] sm:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#E5EBF1] dark:bg-slate-800 px-4 py-2.5 sm:py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-emerald-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 shadow-md transition-colors cursor-pointer flex items-center gap-1.5"
+              className="flex-1 sm:flex-none min-h-[46px] sm:min-h-0 rounded-xl bg-emerald-600 dark:bg-emerald-500 px-5 py-2.5 sm:py-2 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-500 dark:hover:bg-emerald-400 active:scale-[0.99] shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
             >
               <UserCheck className="h-4 w-4" />
               <span>Salvar Agendamento</span>
