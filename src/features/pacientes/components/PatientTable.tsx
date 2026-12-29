@@ -1,6 +1,7 @@
 import React from 'react';
 import { Patient } from '../../../types';
 import { Eye, Pencil, Trash2, User } from 'lucide-react';
+import { PatientAvatar } from '../../../components/common/PatientAvatar';
 
 interface PatientTableProps {
   patients: Patient[];
@@ -66,19 +67,19 @@ export const PatientTable: React.FC<PatientTableProps> = ({
                     onClick={() => onSelectPatient(patient)}
                     className="flex items-center gap-3 text-left cursor-pointer group"
                   >
-                    <img
-                      src={
-                        patient.photoUrl ||
-                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80'
-                      }
-                      alt={patient.name}
-                      onClick={(e) => {
+                    <PatientAvatar
+                      name={patient.name}
+                      photoUrl={patient.photoUrl}
+                      gender={patient.gender}
+                      patientId={patient.id}
+                      size="sm"
+                      className="border border-slate-700"
+                      onClick={(e, resolvedUrl) => {
                         e.stopPropagation();
-                        if (patient.photoUrl) {
-                          onZoomImage(patient.name, patient.photoUrl, 'Paciente');
+                        if (resolvedUrl) {
+                          onZoomImage(patient.name, resolvedUrl, 'Paciente');
                         }
                       }}
-                      className="h-9 w-9 rounded-full object-cover border border-slate-700 shrink-0"
                     />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-white truncate group-hover:text-emerald-300 transition-colors">

@@ -25,6 +25,7 @@ import {
   Save,
 } from 'lucide-react';
 import { TemplateManagerModal } from '../../templates/components/TemplateManagerModal';
+import { PatientAvatar } from '../../../components/common/PatientAvatar';
 
 interface PatientMedicalRecordProps {
   patient: Patient;
@@ -220,11 +221,16 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <img
-            src={patient.photoUrl}
-            alt={patient.name}
-            onClick={() => onZoomImage(`Foto: ${patient.name}`, patient.photoUrl)}
-            className="h-12 w-12 rounded-full object-cover border-2 border-emerald-500 cursor-zoom-in"
+          <PatientAvatar
+            name={patient.name}
+            photoUrl={patient.photoUrl}
+            gender={patient.gender}
+            patientId={patient.id}
+            size="lg"
+            className="border-2 border-emerald-500 cursor-zoom-in"
+            onClick={(_e, resolvedUrl) => {
+              if (resolvedUrl) onZoomImage(`Foto: ${patient.name}`, resolvedUrl);
+            }}
           />
           <div>
             <h2 className="text-base font-bold text-slate-100">{patient.name}</h2>

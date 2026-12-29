@@ -1,6 +1,7 @@
 import React from 'react';
 import { Patient, Appointment } from '../../types';
 import { Calendar, Clock, FileText, Activity, User } from 'lucide-react';
+import { PatientAvatar } from '../../components/common/PatientAvatar';
 
 interface PatientPortalProps {
   patients?: Patient[];
@@ -44,10 +45,13 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
       <div className="rounded-3xl bg-slate-900 p-6 sm:p-8 text-slate-100 border border-slate-800 shadow-xl relative overflow-hidden">
         <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <img
-              src={patient.photoUrl}
-              alt={patient.name}
-              className="h-16 w-16 rounded-full object-cover border-2 border-emerald-500 shadow-md"
+            <PatientAvatar
+              name={patient.name}
+              photoUrl={patient.photoUrl}
+              gender={patient.gender}
+              patientId={patient.id}
+              size="xl"
+              className="border-2 border-emerald-500 shadow-md"
             />
             <div>
               <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-semibold border border-emerald-500/30 mb-1">

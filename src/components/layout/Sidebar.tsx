@@ -73,7 +73,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const handleSelectTab = (tab: ActiveTab) => {
     onTabChange(tab);
-    if (onClose) onClose();
+    if (onClose && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      onClose();
+    }
   };
 
   const navItems = [
@@ -143,9 +145,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 bg-slate-900 text-slate-200 flex flex-col border-r border-slate-800 select-none shadow-2xl transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:w-64 lg:h-[calc(100vh-4rem)] lg:sticky lg:top-16 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        className={`fixed inset-y-0 left-0 z-50 w-72 shrink-0 bg-slate-900 text-slate-200 flex flex-col border-r border-slate-800 select-none shadow-2xl transition-all duration-300 ease-in-out lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:shadow-none ${
+          isOpen
+            ? 'translate-x-0 lg:w-64 lg:opacity-100'
+            : '-translate-x-full lg:translate-x-0 lg:w-0 lg:min-w-0 lg:overflow-hidden lg:border-r-0 lg:opacity-0 lg:pointer-events-none'
         }`}
+        aria-hidden={!isOpen}
       >
         {/* Mobile Close Bar */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 lg:hidden bg-slate-950/60">

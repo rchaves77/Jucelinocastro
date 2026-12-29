@@ -2,13 +2,20 @@ import { useState, useEffect } from 'react';
 import { Patient, Evolution, ExamAttachment } from '../../../types';
 import { mockPatients } from '../../../db/mockDb';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabase';
+import { resolvePatientPhotoUrl } from '../../../utils/patientAvatar';
 
 export function usePatientState() {
   const [patients, setPatients] = useState<Patient[]>(() => {
     try {
       const saved = localStorage.getItem('jc_patients');
       const parsed = saved ? JSON.parse(saved) : null;
-      return Array.isArray(parsed) ? parsed : mockPatients;
+      if (Array.isArray(parsed)) {
+        return parsed.map((p: Patient) => ({
+          ...p,
+          photoUrl: resolvePatientPhotoUrl(p),
+        }));
+      }
+      return mockPatients;
     } catch {
       return mockPatients;
     }
@@ -36,7 +43,12 @@ export function usePatientState() {
             birthDate: item.birth_date,
             gender: item.gender,
             address: item.address,
-            photoUrl: item.photo_url,
+            photoUrl: resolvePatientPhotoUrl({
+              id: item.id,
+              name: item.name,
+              gender: item.gender,
+              photoUrl: item.photo_url,
+            }),
             status: item.status || 'Ativo',
             assignedPhysioId: item.assigned_physio_id || 'u2',
             assignedPhysioName: item.assigned_physio_name || 'Dr. Jucelino Castro',
@@ -91,7 +103,11 @@ export function usePatientState() {
     let updatedOrNewPatient: Patient;
 
     if (editingPatient) {
-      updatedOrNewPatient = { ...editingPatient, ...patientData } as Patient;
+      const merged = { ...editingPatient, ...patientData } as Patient;
+      updatedOrNewPatient = {
+        ...merged,
+        photoUrl: resolvePatientPhotoUrl(merged),
+      };
       setPatients((prev) =>
         (prev || []).map((p) => (p.id === editingPatient.id ? updatedOrNewPatient : p))
       );
@@ -99,18 +115,24 @@ export function usePatientState() {
         setSelectedPatient(updatedOrNewPatient);
       }
     } else {
+      const newId = patientData.id || `p_${Date.now()}`;
+      const newName = patientData.name || 'Paciente sem nome';
+      const newGender = patientData.gender || 'Outro';
       updatedOrNewPatient = {
-        id: patientData.id || `p_${Date.now()}`,
-        name: patientData.name || 'Paciente sem nome',
+        id: newId,
+        name: newName,
         cpf: patientData.cpf || '000.000.000-00',
         phone: patientData.phone || '(68) 99999-9999',
         email: patientData.email || '',
         birthDate: patientData.birthDate || '1990-01-01',
-        gender: patientData.gender || 'Outro',
+        gender: newGender,
         address: patientData.address?.trim() ?? '',
-        photoUrl:
-          patientData.photoUrl ||
-          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
+        photoUrl: resolvePatientPhotoUrl({
+          id: newId,
+          name: newName,
+          gender: newGender,
+          photoUrl: patientData.photoUrl,
+        }),
         status: patientData.status || 'Ativo',
         assignedPhysioId: patientData.assignedPhysioId || 'u2',
         assignedPhysioName: patientData.assignedPhysioName || 'Dr. Jucelino Castro',
@@ -167,13 +189,24 @@ export function usePatientState() {
     setPatients((prev) =>
       (prev || []).map((p) => {
         if (p.id !== patientId) return p;
-        targetUpdated = { ...p, ...updatedFields };
+        const merged = { ...p, ...updatedFields };
+        targetUpdated = {
+          ...merged,
+          photoUrl: resolvePatientPhotoUrl(merged),
+        };
         return targetUpdated;
       })
     );
 
     if (selectedPatient?.id === patientId) {
-      setSelectedPatient((prev) => (prev ? { ...prev, ...updatedFields } : null));
+      setSelectedPatient((prev) => {
+        if (!prev) return null;
+        const merged = { ...prev, ...updatedFields };
+        return {
+          ...merged,
+          photoUrl: resolvePatientPhotoUrl(merged),
+        };
+      });
     }
 
     if (isSupabaseConfigured && supabase) {

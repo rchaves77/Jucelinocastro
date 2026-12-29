@@ -3,6 +3,13 @@ import { Patient } from '../../../types';
 import { X, MapPin } from 'lucide-react';
 import { ImageUploader } from '../../../components/common/ImageUploader';
 import { formatCPF, formatPhone } from '../../../utils/masks';
+import {
+  MALE_AUTO_AVATARS,
+  FEMALE_AUTO_AVATARS,
+  hasCustomPatientPhoto,
+  resolvePatientPhotoUrl,
+  getPatientInitials,
+} from '../../../utils/patientAvatar';
 
 interface PatientModalProps {
   isOpen: boolean;
@@ -43,7 +50,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
       );
       setMainComplaint(initialData.mainComplaint);
       setPhysioId(initialData.assignedPhysioId || 'u2');
-      setPhotoUrl(initialData.photoUrl || '');
+      setPhotoUrl(hasCustomPatientPhoto(initialData.photoUrl) ? initialData.photoUrl : '');
     } else {
       setName('');
       setCpf('');
@@ -54,14 +61,34 @@ export const PatientModal: React.FC<PatientModalProps> = ({
       setAddress('');
       setMainComplaint('');
       setPhysioId('u2');
-      setPhotoUrl('https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&auto=format&fit=crop&q=80');
+      setPhotoUrl('');
     }
   }, [initialData, isOpen]);
 
   if (!isOpen) return null;
 
+  const autoPreviewUrl = resolvePatientPhotoUrl({
+    id: initialData?.id,
+    name: name || 'Paciente',
+    gender,
+    photoUrl,
+  });
+
+  const genderPresets =
+    gender === 'Masculino'
+      ? MALE_AUTO_AVATARS
+      : gender === 'Feminino'
+      ? FEMALE_AUTO_AVATARS
+      : [];
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const resolvedPhoto = resolvePatientPhotoUrl({
+      id: initialData?.id,
+      name: name.trim().toUpperCase(),
+      gender,
+      photoUrl,
+    });
     onSave({
       name: name.trim().toUpperCase(),
       cpf,
@@ -71,7 +98,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
       gender,
       address,
       mainComplaint,
-      photoUrl,
+      photoUrl: resolvedPhoto,
       assignedPhysioId: physioId,
       assignedPhysioName: physioId === 'u3' ? 'Dra. Aline Castro' : 'Dr. Jucelino Castro',
     });
@@ -95,6 +122,11 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             <ImageUploader
               label="Foto do Paciente (Foto de Perfil / Câmera)"
               currentImageUrl={photoUrl}
+              previewUrl={autoPreviewUrl}
+              fallbackInitials={getPatientInitials(name || 'Paciente')}
+              presetUrls={genderPresets}
+              allowClear={true}
+              clearLabel="Usar foto automática"
               onImageChange={(url) => setPhotoUrl(url)}
             />
           </div>

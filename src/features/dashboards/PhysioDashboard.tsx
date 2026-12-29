@@ -1,6 +1,7 @@
 import React from 'react';
 import { Patient, Appointment } from '../../types';
 import { Clock, User, FilePlus, ChevronRight, Calendar, UserPlus, AlertTriangle } from 'lucide-react';
+import { PatientAvatar } from '../../components/common/PatientAvatar';
 
 interface PhysioDashboardProps {
   patients: Patient[];
@@ -120,7 +121,14 @@ export const PhysioDashboard: React.FC<PhysioDashboardProps> = ({
                   className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-800/60 p-3 text-xs cursor-pointer hover:border-emerald-500/50 transition-all"
                 >
                   <div className="flex items-center gap-3">
-                    <img src={p.photoUrl} alt={p.name} className="h-9 w-9 rounded-full object-cover border border-slate-700" />
+                    <PatientAvatar
+                      name={p.name}
+                      photoUrl={p.photoUrl}
+                      gender={p.gender}
+                      patientId={p.id}
+                      size="sm"
+                      className="border border-slate-700"
+                    />
                     <div>
                       <h4 className="font-bold text-slate-200">{p.name}</h4>
                       <span className="text-slate-400 text-[11px] truncate max-w-[200px] block">{p.mainComplaint || 'Sem queixa'}</span>

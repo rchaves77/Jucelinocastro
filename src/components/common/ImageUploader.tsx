@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
-import { Camera, Upload, Link, Check, User as UserIcon } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Camera, Upload, Link, Check, User as UserIcon, RotateCcw } from 'lucide-react';
 
 interface ImageUploaderProps {
   currentImageUrl?: string;
   onImageChange: (imageUrl: string) => void;
   label?: string;
   className?: string;
+  presetUrls?: string[];
+  previewUrl?: string;
+  fallbackInitials?: string;
+  allowClear?: boolean;
+  clearLabel?: string;
 }
 
-const PRESET_AVATARS = [
+const DEFAULT_PRESET_AVATARS = [
   'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
   'https://images.unsplash.com/photo-1594824813566-88855ce78905?w=300&auto=format&fit=crop&q=80',
   'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
@@ -22,10 +27,22 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   onImageChange,
   label = 'Foto de Perfil',
   className = '',
+  presetUrls,
+  previewUrl,
+  fallbackInitials,
+  allowClear = false,
+  clearLabel = 'Usar automático',
 }) => {
   const [activeTab, setActiveTab] = useState<'upload' | 'url' | 'presets'>('upload');
   const [urlInput, setUrlInput] = useState(currentImageUrl || '');
   const [isProcessing, setIsProcessing] = useState(false);
+
+  const presets = presetUrls !== undefined ? presetUrls : DEFAULT_PRESET_AVATARS;
+  const effectivePreview = currentImageUrl || previewUrl || '';
+
+  useEffect(() => {
+    setUrlInput(currentImageUrl || '');
+  }, [currentImageUrl]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -59,21 +76,37 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   return (
     <div className={`space-y-3 ${className}`}>
       {label && (
-        <label className="block text-xs font-bold text-slate-200 flex items-center justify-between mb-1">
+        <label className="block text-xs font-bold text-slate-200 flex items-center justify-between gap-2 mb-1">
           <span>{label}</span>
-          <span className="text-[10px] text-emerald-400 font-semibold">100% Gratuito & Direto</span>
+          {allowClear && currentImageUrl ? (
+            <button
+              type="button"
+              onClick={() => onImageChange('')}
+              className="inline-flex items-center gap-1 text-[10px] text-amber-300 hover:text-amber-200 font-semibold cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>{clearLabel}</span>
+            </button>
+          ) : (
+            <span className="text-[10px] text-emerald-400 font-semibold">Automático por gênero</span>
+          )}
         </label>
       )}
 
       <div className="flex items-center gap-4 bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800 shadow-inner">
         {/* Preview Container */}
         <div className="relative group shrink-0">
-          {currentImageUrl ? (
+          {effectivePreview ? (
             <img
-              src={currentImageUrl}
+              src={effectivePreview}
               alt="Preview"
+              referrerPolicy="no-referrer"
               className="h-16 w-16 rounded-2xl object-cover border-2 border-emerald-500/40 shadow-md"
             />
+          ) : fallbackInitials ? (
+            <div className="h-16 w-16 rounded-2xl bg-white border-2 border-slate-300 flex items-center justify-center text-slate-800 font-bold text-lg shadow-md">
+              {fallbackInitials}
+            </div>
           ) : (
             <div className="h-16 w-16 rounded-2xl bg-slate-800 border-2 border-dashed border-slate-700 flex flex-col items-center justify-center text-slate-500">
               <UserIcon className="h-6 w-6" />
@@ -92,7 +125,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('upload')}
-              className={`flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all ${
+              className={`flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                 activeTab === 'upload'
                   ? 'bg-emerald-500 text-slate-950 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
@@ -105,7 +138,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('url')}
-              className={`flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all ${
+              className={`flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                 activeTab === 'url'
                   ? 'bg-emerald-500 text-slate-950 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
@@ -115,18 +148,20 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
               <span>Link URL</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('presets')}
-              className={`flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all ${
-                activeTab === 'presets'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Camera className="h-3 w-3" />
-              <span>Modelos</span>
-            </button>
+            {presets.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('presets')}
+                className={`flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                  activeTab === 'presets'
+                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Camera className="h-3 w-3" />
+                <span>Modelos ({presets.length})</span>
+              </button>
+            )}
           </div>
 
           {/* Mode 1: File Upload */}
@@ -158,7 +193,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
               <button
                 type="button"
                 onClick={handleUrlSubmit}
-                className="rounded-xl bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition-colors"
+                className="rounded-xl bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer"
               >
                 OK
               </button>
@@ -166,19 +201,26 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           )}
 
           {/* Mode 3: Presets */}
-          {activeTab === 'presets' && (
+          {activeTab === 'presets' && presets.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto py-0.5">
-              {PRESET_AVATARS.map((preset, idx) => (
+              {presets.map((preset, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => onImageChange(preset)}
-                  className={`relative rounded-xl overflow-hidden border-2 transition-transform hover:scale-105 shrink-0 ${
-                    currentImageUrl === preset ? 'border-emerald-400 ring-2 ring-emerald-500/40' : 'border-slate-700'
+                  className={`relative rounded-xl overflow-hidden border-2 transition-transform hover:scale-105 shrink-0 cursor-pointer ${
+                    effectivePreview === preset
+                      ? 'border-emerald-400 ring-2 ring-emerald-500/40'
+                      : 'border-slate-700'
                   }`}
                 >
-                  <img src={preset} alt={`Avatar ${idx}`} className="h-8 w-8 object-cover" />
-                  {currentImageUrl === preset && (
+                  <img
+                    src={preset}
+                    alt={`Avatar ${idx + 1}`}
+                    referrerPolicy="no-referrer"
+                    className="h-8 w-8 object-cover"
+                  />
+                  {effectivePreview === preset && (
                     <div className="absolute inset-0 bg-emerald-500/40 flex items-center justify-center text-white">
                       <Check className="h-3 w-3 stroke-[3]" />
                     </div>

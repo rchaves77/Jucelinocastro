@@ -3,6 +3,8 @@ import { Appointment } from '../../../types';
 import { DropdownMenu, DropdownItem } from '../../../components/common/DropdownMenu';
 import { Clock, MapPin, CheckCircle2, XCircle, AlertCircle, AlertTriangle, Edit, Eye, MessageCircle, Play, UserX, CheckCheck, Award, Star, Zap } from 'lucide-react';
 import { formatAppointmentConfirmationMessage, openWhatsApp } from '../../../utils/whatsappMessages';
+import { PatientAvatar } from '../../../components/common/PatientAvatar';
+import { usePatients } from '../../pacientes/context/PatientContext';
 
 interface AppointmentCardProps {
   appointment: Appointment;
@@ -25,6 +27,9 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
   onGenerateCertificate,
   onViewPatientRecord,
 }) => {
+  const { allPatients } = usePatients();
+  const matchedPatient = (allPatients || []).find((p) => p.id === appointment.patientId);
+
   const statusConfig = {
     confirmed: {
       label: 'Agendado',
@@ -181,25 +186,16 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
       {/* Top Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          {appointment.patientPhoto ? (
-            <img
-              src={appointment.patientPhoto}
-              alt={appointment.patientName}
-              className={`h-9 w-9 rounded-full object-cover border shrink-0 ${
-                appointment.isEncaixe ? 'border-amber-500/50' : 'border-slate-700'
-              }`}
-            />
-          ) : (
-            <div
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold text-xs border ${
-                appointment.isEncaixe
-                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                  : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-              }`}
-            >
-              {appointment.patientName.slice(0, 2).toUpperCase()}
-            </div>
-          )}
+          <PatientAvatar
+            name={appointment.patientName}
+            photoUrl={matchedPatient?.photoUrl ?? appointment.patientPhoto}
+            gender={matchedPatient?.gender}
+            patientId={appointment.patientId}
+            size="sm"
+            className={
+              appointment.isEncaixe ? 'border border-amber-500/50' : 'border border-slate-700'
+            }
+          />
           <div className="min-w-0 flex-1">
             <h4 className="font-semibold text-slate-100 text-xs leading-snug flex items-center gap-1.5 flex-wrap">
               <span className="truncate">{appointment.patientName}</span>

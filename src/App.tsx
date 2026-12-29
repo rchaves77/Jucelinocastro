@@ -104,7 +104,9 @@ const AppContent: React.FC = () => {
     users[0] ||
     null;
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(mockChatMessages);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isGoogleReviewOpen, setIsGoogleReviewOpen] = useState(false);
@@ -270,7 +272,9 @@ const AppContent: React.FC = () => {
           onTabChange={(tab) => {
             if (tab !== 'pacientes') setSelectedPatientId(null);
             setActiveTab(tab);
-            setIsSidebarOpen(false);
+            if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+              setIsSidebarOpen(false);
+            }
           }}
           userRole={currentUser.role}
           isOpen={isSidebarOpen}
