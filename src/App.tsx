@@ -628,14 +628,14 @@ const AppContent: React.FC = () => {
         isOpen={isWhatsAppOpen}
         onClose={() => setIsWhatsAppOpen(false)}
         patients={allPatients}
-        appointments={appointments}
+        appointments={allAppointments}
       />
       <AuditLogModal
         isOpen={isAuditModalOpen}
         onClose={() => setIsAuditModalOpen(false)}
         logs={logs}
         onClearLogs={clearAuditLogs}
-        currentUserRole={currentUser.role}
+        currentUser={currentUser}
       />
       <PendingApprovalsModal
         isOpen={isPendingModalOpen}
@@ -643,6 +643,17 @@ const AppContent: React.FC = () => {
         pendingUsers={pendingUsers}
         onApproveUser={approveUser}
         onRejectUser={rejectUser}
+      />
+      <GoogleReviewModal
+        isOpen={isGoogleReviewOpen}
+        onClose={() => setIsGoogleReviewOpen(false)}
+      />
+      <ValidationPageModal
+        isOpen={isValidationModalOpen}
+        onClose={() => setIsValidationModalOpen(false)}
+        certificates={certificates}
+        initialCode={validationInitialCode}
+        onLookupCertificate={getCertificateById}
       />
       <UserProfileModal
         isOpen={isProfileModalOpen}

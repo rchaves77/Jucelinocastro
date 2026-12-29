@@ -83,8 +83,20 @@ export function usePatientState() {
   useEffect(() => {
     try {
       localStorage.setItem('jc_patients', JSON.stringify(patients));
-    } catch (err) {
-      console.error('Falha ao salvar pacientes no localStorage:', err);
+    } catch {
+      try {
+        const lightweight = patients.map((p) => ({
+          ...p,
+          avatarUrl: p.avatarUrl?.startsWith('data:') ? '' : p.avatarUrl,
+          exams: (p.exams || []).map((ex) => ({
+            ...ex,
+            imageUrl: ex.imageUrl?.startsWith('data:') ? '' : ex.imageUrl,
+          })),
+        }));
+        localStorage.setItem('jc_patients', JSON.stringify(lightweight));
+      } catch {
+        // Ignora silenciosamente se exceder a cota local (dados principais persistem no Supabase)
+      }
     }
   }, [patients]);
 

@@ -83,6 +83,7 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
   );
   const [copied, setCopied] = useState(false);
   const [dispatchedIds, setDispatchedIds] = useState<Set<string>>(new Set());
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   function suggestInfoIsMonday(isMonOrSat: boolean) {
     return isMonOrSat ? 'sabado_segunda' : 'lembrete';
@@ -117,6 +118,7 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
   // Handle patient selection change
   const handlePatientSelect = (pId: string) => {
     setSelectedPatientId(pId);
+    setPhoneError(null);
     if (!pId) return;
     const found = patients.find((p) => p.id === pId);
     if (found) {
@@ -171,9 +173,10 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
 
   const handleOpenManualWhatsApp = () => {
     if (!formattedPhoneDigits) {
-      alert('Por favor, informe ou selecione um telefone válido com DDD.');
+      setPhoneError('Informe ou selecione um telefone válido com DDD para disparar a mensagem.');
       return;
     }
+    setPhoneError(null);
     openWhatsApp({
       phone: formattedPhoneDigits,
       text: messageText,
@@ -211,29 +214,30 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-2xl rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-5 text-slate-100 relative max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/55 dark:bg-slate-950/80 p-0 sm:p-4 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-2xl rounded-t-3xl sm:rounded-3xl border border-slate-300/90 dark:border-slate-800 bg-[#F1F5F8] dark:bg-slate-900 p-4 sm:p-6 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100 relative max-h-[92vh] overflow-y-auto transition-colors">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+        <div className="flex items-start sm:items-center justify-between gap-3 border-b border-slate-300/80 dark:border-slate-800 pb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600/12 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-600/25 dark:border-emerald-500/30">
               <MessageSquare className="h-6 w-6 stroke-[2.2]" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                Confirmações WhatsApp
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400 border border-emerald-500/30">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
+                <span>Confirmações WhatsApp</span>
+                <span className="rounded-full bg-emerald-600/12 dark:bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-400 border border-emerald-600/25 dark:border-emerald-500/30">
                   D-1 & Sábado ➡️ Segunda
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Dispare confirmações automáticas de um dia para o outro para evitar faltas e esquecimentos
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors cursor-pointer"
+            aria-label="Fechar disparador"
+            className="rounded-full p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
@@ -241,9 +245,9 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
 
         {/* Dispatch Mode Selector (Windows App vs Web vs Universal) */}
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2">
             <span>Canal de Disparo WhatsApp</span>
-            <span className="text-[11px] text-slate-400 font-normal">Sua preferência fica salva</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">Sua preferência fica salva</span>
           </label>
           <div className="grid grid-cols-3 gap-2">
             <button
@@ -251,13 +255,13 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
               onClick={() => handleModeChange('windows')}
               className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-2xl border text-xs font-semibold transition-all cursor-pointer ${
                 sendMode === 'windows'
-                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 ring-1 ring-emerald-500'
-                  : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                  ? 'bg-emerald-600/12 dark:bg-emerald-500/20 border-emerald-600 dark:border-emerald-500 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-600/40 dark:ring-emerald-500'
+                  : 'bg-[#F7F9FB] dark:bg-slate-800/80 border-slate-300/90 dark:border-slate-700 text-slate-700 dark:text-slate-400 hover:bg-[#E6ECF2] dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
-              <Monitor className="h-5 w-5 text-emerald-400" />
-              <span>App do Windows</span>
-              <span className="text-[9px] font-normal text-slate-400">Desktop Nativo</span>
+              <Monitor className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <span className="text-center leading-tight">App do Windows</span>
+              <span className="text-[9px] font-normal text-slate-500 dark:text-slate-400">Desktop Nativo</span>
             </button>
 
             <button
@@ -265,13 +269,13 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
               onClick={() => handleModeChange('web')}
               className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-2xl border text-xs font-semibold transition-all cursor-pointer ${
                 sendMode === 'web'
-                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 ring-1 ring-emerald-500'
-                  : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                  ? 'bg-emerald-600/12 dark:bg-emerald-500/20 border-emerald-600 dark:border-emerald-500 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-600/40 dark:ring-emerald-500'
+                  : 'bg-[#F7F9FB] dark:bg-slate-800/80 border-slate-300/90 dark:border-slate-700 text-slate-700 dark:text-slate-400 hover:bg-[#E6ECF2] dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
-              <Globe className="h-5 w-5 text-cyan-400" />
-              <span>WhatsApp Web</span>
-              <span className="text-[9px] font-normal text-slate-400">No Navegador</span>
+              <Globe className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+              <span className="text-center leading-tight">WhatsApp Web</span>
+              <span className="text-[9px] font-normal text-slate-500 dark:text-slate-400">No Navegador</span>
             </button>
 
             <button
@@ -279,26 +283,26 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
               onClick={() => handleModeChange('universal')}
               className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-2xl border text-xs font-semibold transition-all cursor-pointer ${
                 sendMode === 'universal'
-                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 ring-1 ring-emerald-500'
-                  : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                  ? 'bg-emerald-600/12 dark:bg-emerald-500/20 border-emerald-600 dark:border-emerald-500 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-600/40 dark:ring-emerald-500'
+                  : 'bg-[#F7F9FB] dark:bg-slate-800/80 border-slate-300/90 dark:border-slate-700 text-slate-700 dark:text-slate-400 hover:bg-[#E6ECF2] dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
-              <Smartphone className="h-5 w-5 text-amber-400" />
-              <span>Universal (wa.me)</span>
-              <span className="text-[9px] font-normal text-slate-400">Direto / Mobile</span>
+              <Smartphone className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+              <span className="text-center leading-tight">Universal (wa.me)</span>
+              <span className="text-[9px] font-normal text-slate-500 dark:text-slate-400">Direto / Mobile</span>
             </button>
           </div>
         </div>
 
         {/* Tab Switcher: Disparo Rápido do Próximo Dia / Segunda vs Manual */}
-        <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-300/80 dark:border-slate-800 pb-3">
           <button
             type="button"
             onClick={() => setActiveTab('proximo_dia')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'proximo_dia'
-                ? 'bg-emerald-500 text-slate-950 shadow-md'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 shadow-md'
+                : 'bg-[#E6ECF2] dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-300/80 dark:border-transparent'
             }`}
           >
             <Calendar className="h-4 w-4" />
@@ -310,8 +314,8 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
             onClick={() => setActiveTab('manual')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'manual'
-                ? 'bg-emerald-500 text-slate-950 shadow-md'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 shadow-md'
+                : 'bg-[#E6ECF2] dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-300/80 dark:border-transparent'
             }`}
           >
             <FileText className="h-4 w-4" />
@@ -323,31 +327,31 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
         {activeTab === 'proximo_dia' && (
           <div className="space-y-4">
             {/* Target Date Controller & Info */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#E6ECF2] dark:bg-slate-950 p-3.5 rounded-2xl border border-slate-300/90 dark:border-slate-800">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-200 capitalize">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-200 capitalize">
                     {targetFormatted}
                   </span>
                   {isTargetMonday && (
-                    <span className="text-[10px] font-bold text-amber-400 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <span className="text-[10px] font-bold text-amber-800 dark:text-amber-400 bg-amber-500/15 dark:bg-amber-500/20 border border-amber-600/30 dark:border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
                       <Sun className="h-3 w-3" />
                       Início pontual às 07:30
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                   Confirmando com 1 dia de antecedência para preencher e garantir vagas da agenda.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <label className="text-[11px] text-slate-400 font-medium">Data Alvo:</label>
+              <div className="flex items-center gap-2 shrink-0">
+                <label className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">Data Alvo:</label>
                 <input
                   type="date"
                   value={targetConfirmDate}
                   onChange={(e) => setTargetConfirmDate(e.target.value)}
-                  className="bg-slate-800 border border-slate-700 text-slate-200 text-xs px-2.5 py-1 rounded-xl focus:outline-none focus:border-emerald-500"
+                  className="bg-[#F7F9FB] dark:bg-slate-800 border border-slate-300/90 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-xs px-2.5 py-1.5 rounded-xl focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500"
                 />
               </div>
             </div>
@@ -360,25 +364,25 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                   return (
                     <div
                       key={app.id}
-                      className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-800/70 border border-slate-700/70 hover:border-slate-600 transition-all"
+                      className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F7F9FB] dark:bg-slate-800/70 border border-slate-300/90 dark:border-slate-700/70 hover:border-slate-400 dark:hover:border-slate-600 transition-all"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex flex-col items-center justify-center font-mono font-bold text-xs bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 text-emerald-400 shrink-0">
+                        <div className="flex flex-col items-center justify-center font-mono font-bold text-xs bg-[#E6ECF2] dark:bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-300/80 dark:border-slate-800 text-emerald-700 dark:text-emerald-400 shrink-0">
                           <Clock className="h-3 w-3 text-slate-500 mb-0.5" />
                           {app.timeSlot}
                         </div>
 
                         <div className="min-w-0">
-                          <h4 className="text-xs font-bold text-slate-100 truncate flex items-center gap-1.5">
-                            <span>{app.patientName}</span>
+                          <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate flex items-center gap-1.5">
+                            <span className="truncate">{app.patientName}</span>
                             {app.isEncaixe && (
-                              <span className="text-[9px] font-black uppercase text-amber-400 bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shrink-0">
-                                <Zap className="h-2.5 w-2.5 fill-amber-400" />
+                              <span className="text-[9px] font-black uppercase text-amber-800 dark:text-amber-400 bg-amber-500/15 dark:bg-amber-500/20 border border-amber-600/30 dark:border-amber-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shrink-0">
+                                <Zap className="h-2.5 w-2.5 fill-amber-600 dark:fill-amber-400" />
                                 Encaixe
                               </span>
                             )}
                           </h4>
-                          <p className="text-[11px] text-slate-400 truncate">
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
                             {formatPhone(app.patientPhone || 'Telefone não cadastrado')} • {app.physioName}
                           </p>
                         </div>
@@ -386,7 +390,7 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
 
                       <div className="flex items-center gap-2 shrink-0">
                         {isSent && (
-                          <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-xl border border-emerald-500/20 flex items-center gap-1 hidden sm:flex">
+                          <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-600/10 dark:bg-emerald-500/10 px-2 py-1 rounded-xl border border-emerald-600/25 dark:border-emerald-500/20 items-center gap-1 hidden sm:flex">
                             <CheckCircle2 className="h-3 w-3" />
                             Enviado
                           </span>
@@ -394,10 +398,10 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                         <button
                           type="button"
                           onClick={() => handleDispatchSingleAppointment(app)}
-                          className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition-colors shadow cursor-pointer"
+                          className="flex items-center gap-1.5 rounded-xl bg-emerald-600 dark:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-700 dark:hover:bg-emerald-400 transition-colors shadow cursor-pointer"
                           title="Disparar mensagem formatada de confirmação no WhatsApp"
                         >
-                          <Send className="h-3.5 w-3.5 fill-slate-950" />
+                          <Send className="h-3.5 w-3.5" />
                           <span>{isSent ? 'Reenviar' : 'Confirmar'}</span>
                         </button>
                       </div>
@@ -405,10 +409,12 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                   );
                 })
               ) : (
-                <div className="text-center py-10 rounded-2xl border border-dashed border-slate-800 bg-slate-950/40 text-slate-500 text-xs space-y-2">
-                  <Users className="h-8 w-8 mx-auto text-slate-600" />
-                  <p>Nenhum paciente agendado para a data selecionada ({targetFormatted}).</p>
-                  <p className="text-[11px] text-slate-600">
+                <div className="text-center py-10 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-[#E6ECF2]/70 dark:bg-slate-950/40 text-slate-600 dark:text-slate-500 text-xs space-y-2">
+                  <Users className="h-8 w-8 mx-auto text-slate-400 dark:text-slate-600" />
+                  <p className="font-medium text-slate-700 dark:text-slate-400">
+                    Nenhum paciente agendado para a data selecionada ({targetFormatted}).
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-600">
                     Altere a data acima para visualizar outros dias ou use a aba &quot;Mensagem Personalizada&quot;.
                   </p>
                 </div>
@@ -423,13 +429,13 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
             {/* Patient Selection & Phone Number */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Selecionar Paciente Cadastrado
                 </label>
                 <select
                   value={selectedPatientId}
                   onChange={(e) => handlePatientSelect(e.target.value)}
-                  className="w-full rounded-2xl border border-slate-700 bg-slate-800 p-2.5 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-2xl border border-slate-300/90 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 p-2.5 text-xs text-slate-900 dark:text-slate-200 focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="">-- Inserir Número Manualmente --</option>
                   {patients.map((p) => (
@@ -441,26 +447,34 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Telefone com DDD (WhatsApp)
                 </label>
                 <input
                   type="text"
-                  placeholder="(61) 9 9999-8888"
+                  placeholder="(68) 9 9999-8888"
                   value={customPhone}
                   onChange={(e) => {
                     setCustomPhone(formatPhone(e.target.value));
+                    setPhoneError(null);
                     if (selectedPatientId) setSelectedPatientId('');
                   }}
-                  className="w-full rounded-2xl border border-slate-700 bg-slate-800 p-2.5 text-xs font-mono text-emerald-400 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-2xl border border-slate-300/90 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 p-2.5 text-xs font-mono text-emerald-700 dark:text-emerald-400 placeholder-slate-400 focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
 
+            {phoneError && (
+              <div className="flex items-center gap-2 rounded-2xl border border-amber-600/30 dark:border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{phoneError}</span>
+              </div>
+            )}
+
             {/* Name Customization (if typing manually) */}
             {!selectedPatientId && (
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nome do Destinatário (para personalizar a mensagem)
                 </label>
                 <input
@@ -468,14 +482,14 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                   placeholder="Ex: Maria Santos"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
-                  className="w-full rounded-2xl border border-slate-700 bg-slate-800 p-2 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-2xl border border-slate-300/90 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-800 p-2.5 text-xs text-slate-900 dark:text-slate-200 placeholder-slate-400 focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             )}
 
             {/* Template Selector */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-300">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Modelo de Mensagem Pronta
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -484,11 +498,11 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                   onClick={() => setMessageTemplate('lembrete')}
                   className={`p-2 rounded-xl border text-xs font-medium text-left flex items-center gap-1.5 transition-colors cursor-pointer ${
                     messageTemplate === 'lembrete'
-                      ? 'bg-teal-500/20 border-teal-500 text-teal-300 font-bold'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                      ? 'bg-teal-600/12 dark:bg-teal-500/20 border-teal-600 dark:border-teal-500 text-teal-800 dark:text-teal-300 font-bold'
+                      : 'bg-[#F7F9FB] dark:bg-slate-800 border-slate-300/90 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
-                  <Calendar className="h-3.5 w-3.5 shrink-0 text-teal-400" />
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
                   <span className="truncate">Véspera (D-1)</span>
                 </button>
 
@@ -500,12 +514,12 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                   }}
                   className={`p-2 rounded-xl border text-xs font-medium text-left flex items-center gap-1.5 transition-colors cursor-pointer ${
                     messageTemplate === 'sabado_segunda'
-                      ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-bold ring-1 ring-amber-500'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                      ? 'bg-amber-500/15 dark:bg-amber-500/20 border-amber-600 dark:border-amber-500 text-amber-800 dark:text-amber-300 font-bold ring-1 ring-amber-500/40'
+                      : 'bg-[#F7F9FB] dark:bg-slate-800 border-slate-300/90 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                   title="Confirmar consultas de Segunda-feira (início às 07:30)"
                 >
-                  <Sun className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  <Sun className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span className="truncate">Sábado ➡️ Segunda (07:30)</span>
                 </button>
 
@@ -514,11 +528,11 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                   onClick={() => setMessageTemplate('google_review')}
                   className={`p-2 rounded-xl border text-xs font-medium text-left flex items-center gap-1.5 transition-colors cursor-pointer ${
                     messageTemplate === 'google_review'
-                      ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-bold'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                      ? 'bg-amber-500/15 dark:bg-amber-500/20 border-amber-600 dark:border-amber-500 text-amber-800 dark:text-amber-300 font-bold'
+                      : 'bg-[#F7F9FB] dark:bg-slate-800 border-slate-300/90 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
-                  <Star className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  <Star className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span className="truncate">Avaliação Google</span>
                 </button>
 
@@ -527,11 +541,11 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                   onClick={() => setMessageTemplate('exercicios')}
                   className={`p-2 rounded-xl border text-xs font-medium text-left flex items-center gap-1.5 transition-colors cursor-pointer ${
                     messageTemplate === 'exercicios'
-                      ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                      ? 'bg-emerald-600/12 dark:bg-emerald-500/20 border-emerald-600 dark:border-emerald-500 text-emerald-800 dark:text-emerald-300 font-bold'
+                      : 'bg-[#F7F9FB] dark:bg-slate-800 border-slate-300/90 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
-                  <UserCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                  <UserCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <span className="truncate">Exercícios Casa</span>
                 </button>
 
@@ -540,11 +554,11 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                   onClick={() => setMessageTemplate('custom')}
                   className={`p-2 rounded-xl border text-xs font-medium text-left flex items-center gap-1.5 transition-colors cursor-pointer ${
                     messageTemplate === 'custom'
-                      ? 'bg-purple-500/20 border-purple-500 text-purple-300 font-bold'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                      ? 'bg-purple-600/12 dark:bg-purple-500/20 border-purple-600 dark:border-purple-500 text-purple-800 dark:text-purple-300 font-bold'
+                      : 'bg-[#F7F9FB] dark:bg-slate-800 border-slate-300/90 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-purple-400" />
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-purple-600 dark:text-purple-400" />
                   <span className="truncate">Mensagem Livre</span>
                 </button>
               </div>
@@ -552,9 +566,9 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
 
             {/* Date input helper if template is 'lembrete' */}
             {messageTemplate === 'lembrete' && (
-              <div className="bg-slate-800/60 p-3 rounded-2xl border border-slate-800 space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-400 flex items-center gap-1">
-                  <Clock className="h-3 w-3 text-emerald-400" />
+              <div className="bg-[#E6ECF2] dark:bg-slate-800/60 p-3 rounded-2xl border border-slate-300/80 dark:border-slate-800 space-y-1">
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-400 flex items-center gap-1">
+                  <Clock className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                   <span>Data/Horário do Atendimento:</span>
                 </label>
                 <input
@@ -562,7 +576,7 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                   value={appointmentDate}
                   onChange={(e) => setAppointmentDate(e.target.value)}
                   placeholder="Ex: Amanhã às 08:30"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-medium"
+                  className="w-full bg-[#F7F9FB] dark:bg-slate-800 border border-slate-300/90 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-900 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500 font-medium"
                 />
               </div>
             )}
@@ -570,12 +584,13 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
             {/* Textarea Preview & Editing */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold text-slate-300">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Conteúdo da Mensagem
                 </label>
                 <button
+                  type="button"
                   onClick={handleCopyMessage}
-                  className="flex items-center gap-1 text-[11px] text-emerald-400 hover:underline cursor-pointer"
+                  className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                 >
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   <span>{copied ? 'Texto copiado!' : 'Copiar texto'}</span>
@@ -585,25 +600,29 @@ export const WhatsAppDispatchModal: React.FC<WhatsAppDispatchModalProps> = ({
                 rows={4}
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
-                className="w-full rounded-2xl border border-slate-700 bg-slate-950 p-3 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none leading-relaxed font-sans"
+                className="w-full rounded-2xl border border-slate-300/90 dark:border-slate-700 bg-[#F7F9FB] dark:bg-slate-950 p-3 text-xs text-slate-900 dark:text-slate-200 focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none leading-relaxed font-sans"
               />
             </div>
 
             {/* Action Button */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-800">
-              <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-300/80 dark:border-slate-800">
+              <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse"></span>
                 <span>
-                  Destino: <strong className="text-slate-200 font-mono">{formattedPhoneDigits || 'Nenhum informado'}</strong>
+                  Destino:{' '}
+                  <strong className="text-slate-900 dark:text-slate-200 font-mono">
+                    {formattedPhoneDigits || 'Nenhum informado'}
+                  </strong>
                 </span>
               </div>
 
               <button
+                type="button"
                 onClick={handleOpenManualWhatsApp}
                 disabled={!formattedPhoneDigits}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition-colors shadow-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 dark:bg-emerald-500 px-6 py-3 text-xs font-bold text-white dark:text-slate-950 hover:bg-emerald-700 dark:hover:bg-emerald-400 transition-colors shadow-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
-                <Send className="h-4 w-4 fill-slate-950" />
+                <Send className="h-4 w-4" />
                 <span>
                   {sendMode === 'windows'
                     ? 'Abrir no App do Windows'
